@@ -221,3 +221,24 @@ func test_no_compatible_pokemon_says_so() -> void:
 	assert_eq(_views.size(), 0, "pas de choix")
 	var none := _boot.get_dialogue_library().get_dialogue(LocalTradeDirector.NONE)
 	assert_true(_pages.has(none.variants[0].pages[0].text), "%s" % [_pages])
+
+
+## Demande de Kevin du 2026-12-02 : pendant l'acte 1 du Chapitre Johto (Stockage hors ligne), le
+## terminal reste ouvert ; Ramoloss tenant compte de la Roche Royale du sac devient Roigada.
+func test_terminal_open_during_johto_act1_with_kings_rock() -> void:
+	GameState.flags.set_flag(TeamConfiscation.STORAGE_OFFLINE)
+	GameState.flags.set_flag(TeamConfiscation.ACT1)
+	var slowpoke := _mon(&"slowpoke", 30)
+	GameState.party.add(slowpoke)
+	GameState.bag.add(&"kings_rock", 1)
+	await _save_now()
+	var screen := FakeScreen.new()
+	add_child_autofree(screen)
+	_boot.get_evolution_director().set_screen(screen)
+	_pick = 0
+	_answers = [true, true, true]
+	await _use_terminal()
+	assert_eq(_views.size(), 1, "le choix s'est ouvert malgré le réseau coupé")
+	assert_eq(GameState.party.get_at(0).species_id, &"slowking")
+	assert_eq(GameState.party.get_at(0).uid, slowpoke.uid, "le même individu")
+	assert_eq(GameState.bag.count_of(&"kings_rock"), 0, "la Roche Royale est consommée")

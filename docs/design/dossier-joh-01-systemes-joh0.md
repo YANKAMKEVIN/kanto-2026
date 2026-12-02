@@ -86,7 +86,7 @@ Nouvelle section de sauvegarde **`confiscated`**, vide par défaut :
 - `companion` : l'uid du compagnon de l'époque.
 
 Nouveau drapeau **`storage_offline`** : tant qu'il est posé, le PC refuse l'accès au Stockage
-(« Le réseau de Kanto ne répond pas. ») et le terminal d'échange local est fermé **[D]**.
+(« Le réseau de Kanto ne répond pas. »). Le terminal d'échange local reste **ouvert** (décision de Kevin du 2026-12-02, qui remplace le [D] « fermé » : il n'échange qu'avec soi-même).
 
 ### 6.2 Le vol (une seule opération atomique)
 
