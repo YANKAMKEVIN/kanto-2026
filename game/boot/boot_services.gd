@@ -28,9 +28,6 @@ var _daycare_overlay: DaycareOverlay
 ## commence à la fin du dialogue du terminal.
 var _local_trade: LocalTradeDirector
 var _pending_local_trade: bool = false
-## JOH0 : le terminal d'échange a été demandé pendant l'acte 1 du Chapitre Johto (réseau de
-## Kanto coupé) : le refus se dit à la fin du dialogue, à la place de l'écran.
-var _pending_offline_notice: bool = false
 ## PC de Johto (v11) : le Stockage a été demandé pendant l'acte 1 : à la fin du dialogue du
 ## terminal, le PC dit que Kanto ne répond pas et ouvre la Boîte de Johto (écran Stockage).
 var _pending_johto_box: bool = false
@@ -143,11 +140,6 @@ func on_dialogue_finished() -> void:
 	elif _pending_local_trade:
 		_pending_local_trade = false
 		_local_trade.run()
-	elif _pending_offline_notice:
-		# JOH0 : acte 1 du Chapitre Johto, le réseau de Kanto est coupé.
-		_pending_offline_notice = false
-		_boot.get_dialogue_runner().play(TeamConfiscation.STORAGE_OFFLINE_DIALOGUE, null,
-			SceneRouter.get_current_map())
 
 
 ## Soin demandé par un dialogue « heal » (jalon 5 §3.11, Maman) : l'équipe est soignée (PV et
@@ -213,11 +205,9 @@ func _on_daycare_finished(withdrew: bool) -> void:
 # --- Terminal d'échange local (J32, T5) ---------------------------------------------------------
 
 ## « open_local_trade » (le terminal) : la conversation commence à la fin du dialogue.
+## Ouvert aussi pendant l'acte 1 du Chapitre Johto (demande de Kevin du 2026-12-02 : faire évoluer
+## Ramoloss avec la Roche Royale) : le terminal n'échange qu'avec soi-même, sans le réseau de Kanto.
 func _on_local_trade_requested() -> void:
-	# JOH0 : le terminal d'échange est fermé tant que le Stockage est hors ligne [D].
-	if TeamConfiscation.is_storage_offline(GameState.flags):
-		_pending_offline_notice = true
-		return
 	_pending_local_trade = true
 
 
