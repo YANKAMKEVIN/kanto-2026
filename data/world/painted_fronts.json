@@ -1,0 +1,131 @@
+{
+	"_doc": "Devant peint des comptoirs (retour de Kevin du 2026-12-02 sur le Grand Magasin de Doublonville) : un comptoir peint dans le fond (Shell) ne peut pas cacher le PNJ qui se tient derrière. Pour chaque comptoir, « rect » [x, y, largeur, hauteur] en pixels du fond est redessiné dans Entities (tri par les pieds) à la hauteur du bas de la rangée « row » : les personnages derrière passent dessous, ceux de devant dessus. Haut du rectangle = bord du plateau peint, sans cacher plus de 48 px (jambes) d'un personnage juste derrière ; largeur = cases bloquées du comptoir (ou le meuble seul, comme le pilier de l'Arène d'Azuria). Recensement : tools/art/audit_comptoirs.py.",
+	"maps": {
+		"celadon_dept_2f": [
+			{
+				"rect": [
+					576,
+					475,
+					288,
+					149
+				],
+				"row": 5
+			},
+			{
+				"rect": [
+					1056,
+					475,
+					288,
+					149
+				],
+				"row": 5
+			}
+		],
+		"celadon_dept_4f": [
+			{
+				"rect": [
+					576,
+					475,
+					288,
+					149
+				],
+				"row": 5
+			},
+			{
+				"rect": [
+					1056,
+					475,
+					288,
+					149
+				],
+				"row": 5
+			}
+		],
+		"celadon_dept_5f": [
+			{
+				"rect": [
+					768,
+					432,
+					480,
+					192
+				],
+				"row": 5
+			}
+		],
+		"celadon_hotel": [
+			{
+				"rect": [
+					480,
+					252,
+					480,
+					180
+				],
+				"row": 3
+			}
+		],
+		"celadon_restaurant": [
+			{
+				"rect": [
+					192,
+					240,
+					480,
+					192
+				],
+				"row": 3
+			}
+		],
+		"goldenrod_dept_store_1f": [
+			{
+				"rect": [
+					672,
+					460,
+					576,
+					164
+				],
+				"row": 5
+			}
+		],
+		"goldenrod_dept_store_2f": [
+			{
+				"rect": [
+					576,
+					475,
+					288,
+					149
+				],
+				"row": 5
+			},
+			{
+				"rect": [
+					1056,
+					475,
+					288,
+					149
+				],
+				"row": 5
+			}
+		],
+		"goldenrod_dept_store_3f": [
+			{
+				"rect": [
+					768,
+					432,
+					480,
+					192
+				],
+				"row": 5
+			}
+		],
+		"cerulean_gym": [
+			{
+				"rect": [
+					597,
+					1008,
+					80,
+					192
+				],
+				"row": 11
+			}
+		]
+	}
+}

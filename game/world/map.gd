@@ -22,6 +22,8 @@ extends Node2D
 ## (jalon 3B §2.5). Ils n'ont pas d'owner : les scripts de construction ne les sauvent
 ## jamais dans les `.tscn`.
 ## Le joueur est ajouté à `Entities` (y-sort) par [method spawn_player].
+## Les comptoirs peints dans le fond reçoivent leur devant trié ([PaintedFronts]) : la vendeuse
+## qui se tient derrière passe dessous.
 ## Jalon 14 (jalon-14.md §2.8) : un PNJ du fichier avec une autre place (« moved ») est créé
 ## à la place que lui donnent les drapeaux ; les [FlagGate] de la carte (décor qui suit les
 ## drapeaux) sont réglées par [method apply_flag_gates].
@@ -129,6 +131,7 @@ func _ready() -> void:
 		_build_grid()
 	if not _npcs_spawned:
 		_spawn_npcs()
+	PaintedFronts.attach(self, map_id)
 
 
 ## Grille logique de la carte (construite au premier appel si besoin).
