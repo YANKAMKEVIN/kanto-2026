@@ -105,7 +105,7 @@ func candidates(id: StringName, party: Party) -> Array[int]:
 		return result
 	var wanted := StringName(str(_trades[id]["wants"]))
 	for i: int in party.size():
-		if party.get_at(i).species_id == wanted:
+		if party.get_at(i).species_id == wanted and not party.get_at(i).is_egg():
 			result.append(i)
 	return result
 

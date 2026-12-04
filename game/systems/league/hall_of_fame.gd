@@ -36,6 +36,8 @@ static func snapshot(team: Array, player: String, starter: StringName, play_time
 		if not pokemon is Pokemon or members.size() >= MAX_TEAM:
 			continue
 		var mon := pokemon as Pokemon
+		if mon.is_egg():
+			continue
 		members.append({
 			"species": String(mon.species_id),
 			"nickname": mon.nickname,

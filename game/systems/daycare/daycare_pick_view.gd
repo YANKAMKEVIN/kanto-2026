@@ -36,6 +36,8 @@ func to_picker_view(data: PokemonData) -> PartyPickerView:
 	var members := party.get_all()
 	for i: int in members.size():
 		var reason := refusal_text(i)
+		# Un œuf : sa propre raison en titre (T-5 parle des Pokémon aptes, pas de lui).
+		var title := reason if reason == DaycareLines.EGG_TEXT else refused_title
 		picker.targets.append(PartyTargetView.new(DashboardViews.member(members[i], i, data),
-			reason.is_empty(), reason, refused_title))
+			reason.is_empty(), reason, title))
 	return picker

@@ -271,6 +271,12 @@ partie (l'autoload en jeu, une instance de `game_state.gd` en test) et la biblio
   reste (`EggRules.hint_text(steps)` : > 1 000 « Il a l'air bien tranquille. », 1 000–301
   « Il bouge un peu. », ≤ 300 « On l'entend remuer ! ») **[D]**, ni favori ni libérable au
   Stockage tant qu'il est un œuf **[D]** (il se dépose).
+- **Secret de l'œuf (correctif du 2026-12-04)** : aucune vue ne porte son espèce
+  (`TeamMemberView.egg` : `species_id` vide, `dex_number` 0, niveau et PV neutres ; fiche sans
+  type, statistique, capacité ni évolution ; `BattlePartyView.egg`) ; nom « Œuf » par
+  `Pokemon.display_name` ; image `MenuArt.egg`. Il ne reçoit aucun objet, n'évolue pas, ne
+  s'échange pas, ne va pas à la Pension (`DaycareRules.Status.EGG`), n'utilise aucune capacité
+  de terrain, n'entre ni au Panthéon ni dans un moment de badge **[D]**.
 - `EggRules.create(species, steps, data, rng)` : un Pokémon de niveau 5 **déjà tiré** (IV, sexe,
   capacités du niveau 5) avec `egg_steps` ; Pokédex non touché. Étape de scène `GIVE_EGG`
   (`species`, `steps`, défaut 2 000) **[D]** pour le JOH3.

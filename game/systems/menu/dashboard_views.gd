@@ -66,9 +66,15 @@ static func member(pokemon: Pokemon, index: int, data: PokemonData) -> TeamMembe
 	view.status_text = StatusView.text(pokemon)
 	view.favorite = pokemon.favorite
 	if pokemon.is_egg():
-		# JOH0 (`jalon-joh0.md` §2.9) : l'œuf cache son espèce ; sa ligne de statut dit le reste.
+		# JOH0 (`jalon-joh0.md` §2.9) : l'œuf cache tout ce qu'il contient (espèce, numéro, sexe,
+		# niveau, PV) ; sa ligne de statut dit le reste. Aucun écran ne peut donc le trahir.
+		view.species_id = &""
+		view.dex_number = 0
 		view.display_name = EggRules.NAME
 		view.gender = BattleCardView.Gender.NONE
+		view.level = 1
+		view.hp = 1
+		view.max_hp = 1
 		view.status_text = EggRules.hint_text(pokemon.egg_steps)
 		view.egg = true
 	return view

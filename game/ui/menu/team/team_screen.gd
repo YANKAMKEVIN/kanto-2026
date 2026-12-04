@@ -439,6 +439,9 @@ func _refresh(switched: bool) -> void:
 		_sheet.show_sheet(sheet_view)
 		_update_favorite_button(sheet_view.member.favorite)
 		_update_companion_button(sheet_view.companion_action)
+		# Un œuf (JOH0) : ni objet, ni favori (pas de bouton grisé) ; DÉPLACER reste.
+		_use.visible = not sheet_view.member.egg
+		_favorite.visible = not sheet_view.member.egg
 	_update_move_ui()
 	_update_looks()
 

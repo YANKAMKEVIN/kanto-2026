@@ -38,7 +38,7 @@ static func item_use_check(check: Check) -> ItemUse.Check:
 static func check(pokemon: Pokemon) -> Check:
 	if pokemon == null:
 		return Check.FAINTED
-	if pokemon.level >= ExpCurve.MAX_LEVEL:
+	if pokemon.level >= ExpCurve.MAX_LEVEL or pokemon.is_egg(): # Œuf : « Sans effet ».
 		return Check.MAX_LEVEL
 	if pokemon.is_fainted():
 		return Check.FAINTED

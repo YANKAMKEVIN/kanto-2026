@@ -29,6 +29,7 @@ enum Status {
 	LAST_ABLE, ## Dépôt : il ne resterait que des Pokémon K.O.
 	NOT_FOUND, ## Dépôt : aucune place à cet index.
 	NO_MONEY, ## Retrait : argent insuffisant, politique REFUSE seulement.
+	EGG, ## Dépôt : un œuf ne se confie pas [D] (ajouté en fin d'enum).
 }
 
 
@@ -38,6 +39,8 @@ static func can_deposit(daycare: Daycare, party: Party, index: int) -> Status:
 		return Status.NOT_FOUND
 	if daycare == null or not daycare.is_empty():
 		return Status.OCCUPIED
+	if party.get_at(index).is_egg():
+		return Status.EGG
 	match StorageRules.keep_status(party, index):
 		StorageRules.Status.LAST_POKEMON:
 			return Status.LAST_POKEMON

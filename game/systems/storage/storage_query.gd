@@ -28,8 +28,13 @@ static func order(pokemon: Array[Pokemon], data: PokemonData, text: String = "",
 	var type_rank := _type_rank(data)
 	var rows: Array[Array] = []
 	for i: int in pokemon.size():
-		var species := data.get_species(pokemon[i].species_id) if data != null else null
+		# Un œuf (JOH0) se cherche et se trie comme « Œuf » : jamais par ce qu'il contient.
+		var hidden := pokemon[i].is_egg()
+		var species := data.get_species(pokemon[i].species_id) \
+			if data != null and not hidden else null
 		var species_name := species.name if species != null else String(pokemon[i].species_id)
+		if hidden:
+			species_name = EggRules.NAME
 		if not search.is_empty() and not PokedexQuery.fold(species_name).contains(search):
 			continue
 		rows.append([i, _key(pokemon[i], species, sort, type_rank)])
@@ -66,7 +71,7 @@ static func _key(pokemon: Pokemon, species: SpeciesData, sort: int,
 					second = type_rank.get(species.types[1], 998)
 			return [first, second]
 		Sort.LEVEL:
-			return [-pokemon.level]
+			return [1 if pokemon.is_egg() else -pokemon.level]
 	return []
 
 

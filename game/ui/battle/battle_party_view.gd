@@ -9,8 +9,10 @@ var party_index: int = 0
 var species_id: StringName = &""
 ## Numéro de Pokédex national (vignette artwork, [MenuArt]) ; 0 = pas de vignette.
 var dex_number: int = 0
-## Surnom, sinon nom de l'espèce.
+## Surnom, sinon nom de l'espèce ; « Œuf » pour un œuf.
 var display_name: String = ""
+## JOH0 : un œuf (image d'œuf, ni niveau ni PV affichés ; espèce, numéro et types vides).
+var egg: bool = false
 var level: int = 1
 var hp: int = 1
 var max_hp: int = 1

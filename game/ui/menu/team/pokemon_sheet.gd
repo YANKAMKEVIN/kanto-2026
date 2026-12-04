@@ -47,6 +47,7 @@ const MOVE_CARD_SCENE: PackedScene = preload("res://game/ui/battle/move_card.tsc
 var _sheet: PokemonSheetView
 var _tab: Tab = Tab.OVERVIEW
 var _tabs: Dictionary[Tab, Button] = {}
+var _tab_row: HBoxContainer
 var _pages: Dictionary[Tab, Control] = {}
 var _type_row: HBoxContainer
 var _gender_icon: TextureRect
@@ -71,6 +72,9 @@ func show_sheet(sheet: PokemonSheetView) -> void:
 	_fill_overview(sheet)
 	_fill_moves(sheet)
 	_fill_history(sheet)
+	# Un œuf (JOH0) : pas d'onglets, la seule page Histoire (rien de l'espèce n'existe dans sa
+	# vue). L'onglet choisi est gardé pour le Pokémon suivant.
+	_tab_row.visible = not is_egg()
 	_show_tab(_tab)
 
 
@@ -82,6 +86,15 @@ func select_tab(tab: Tab) -> void:
 
 func get_tab() -> Tab:
 	return _tab
+
+
+## Vrai si la fiche montrée est celle d'un œuf.
+func is_egg() -> bool:
+	return _sheet != null and _sheet.member != null and _sheet.member.egg
+
+
+func get_tab_row() -> HBoxContainer:
+	return _tab_row
 
 
 func get_tab_button(tab: Tab) -> Button:
@@ -133,8 +146,9 @@ func _collect_texts(node: Node, into: Array[String]) -> void:
 
 func _show_tab(tab: Tab) -> void:
 	_tab = tab
+	var shown := Tab.HISTORY if is_egg() else tab
 	for key: Tab in _pages:
-		_pages[key].visible = key == tab
+		_pages[key].visible = key == shown
 	if not _tabs[tab].button_pressed:
 		_tabs[tab].set_pressed_no_signal(true)
 
@@ -326,6 +340,7 @@ func _clear(container: Node) -> void:
 
 func _build() -> void:
 	var tab_row := HBoxContainer.new()
+	_tab_row = tab_row
 	tab_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tab_row.add_theme_constant_override(&"separation", UiTokens.GAP / 2)
 	add_child(tab_row)

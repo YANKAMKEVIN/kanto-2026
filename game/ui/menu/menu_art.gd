@@ -9,7 +9,8 @@ extends RefCounted
 ##   (hors CS) partagent un disque peint par **type** de la capacité enseignée (RP-256, [D] du
 ##   2026-11-02 : `tm_<type>.webp`), table posée par Boot ([method set_tm_types]).
 ## - Pokémon : [method pokemon_thumbnail] (vignette 128 de l'atlas) et [method pokemon_portrait]
-##   (grand artwork resserré), par numéro du Pokédex ; null pour 0 (numéro inconnu).
+##   (grand artwork resserré), par numéro du Pokédex ; null pour 0 (numéro inconnu). Un œuf
+##   (JOH0) : [method egg], par [method member_thumbnail] et [method member_portrait].
 ## - Badge peint (chantier « Menu Dresseur peint », 2026-11-01) : [method badge_icon] par identifiant
 ##   de `data/badges.json`, [method badge_unknown] pour le gabarit neutre d'un badge non obtenu ;
 ##   null si l'image manque (l'écran garde alors l'emblème SVG teinté).
@@ -20,6 +21,7 @@ extends RefCounted
 
 const CARD_DIR := "res://assets/ui/menu/cards/"
 const HERO_BUST_PATH := "res://assets/ui/menu/hero_bust.webp"
+const EGG_PATH := "res://assets/ui/menu/egg.webp"
 const ITEM_DIR := "res://assets/ui/items/"
 const ZONE_DIR := "res://assets/ui/map/zones/"
 const BADGE_DIR := "res://assets/ui/badges/"
@@ -144,6 +146,23 @@ static func pokemon_thumbnail(number: int) -> Texture2D:
 ## Grand artwork n° [param number], resserré sur son cadre utile ; null pour 0.
 static func pokemon_portrait(number: int) -> Texture2D:
 	return PokedexArt.portrait(number)
+
+
+## Image peinte d'un œuf (JOH0) : la même pour tous, elle ne dit rien de ce qu'il contient.
+static func egg() -> Texture2D:
+	return _load(EGG_PATH)
+
+
+## Vignette d'un membre de l'équipe : l'œuf si [param is_egg] (jamais l'artwork de son espèce),
+## sinon [method pokemon_thumbnail].
+static func member_thumbnail(number: int, is_egg: bool) -> Texture2D:
+	return egg() if is_egg else pokemon_thumbnail(number)
+
+
+## Grand portrait d'un membre de l'équipe : l'œuf si [param is_egg], sinon
+## [method pokemon_portrait].
+static func member_portrait(number: int, is_egg: bool) -> Texture2D:
+	return egg() if is_egg else pokemon_portrait(number)
 
 
 static func _load(path: String) -> Texture2D:

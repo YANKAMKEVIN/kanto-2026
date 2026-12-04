@@ -13,6 +13,8 @@ const FAVORITE_TEXT := "Favori"
 const HP_BAR_SCENE: PackedScene = preload("res://game/ui/battle/hp_bar.tscn")
 const BADGE_SCENE: PackedScene = preload("res://game/ui/components/type_badge.tscn")
 const XP_TAG := "XP"
+## Clé d'image d'un œuf dans [member _shown_number] (aucun numéro du Pokédex n'est négatif).
+const EGG_ART := -2
 
 ## Durées multipliées (0 = instantané, pas de respiration : tests).
 var speed_scale: float = 1.0
@@ -40,6 +42,7 @@ var _status: Label
 var _types: HBoxContainer
 var _hp_bar: HpBar
 var _hp_text: Label
+var _hp_row: HBoxContainer
 var _xp_row: HBoxContainer
 var _xp_bar: ExpBar
 var _xp_text: Label
@@ -60,15 +63,24 @@ func _init(art_size: int = 0, with_xp: bool = true) -> void:
 func show_sheet(sheet: PokemonSheetView, animate: bool) -> void:
 	_sheet = sheet
 	var member := sheet.member
-	if member.dex_number != _shown_number:
-		_shown_number = member.dex_number
-		_sprite.texture = MenuArt.pokemon_portrait(member.dex_number)
+	# Un œuf (JOH0) : son image (clé EGG_ART, jamais un numéro du Pokédex), son nom et la phrase
+	# des pas ; ni niveau, ni type, ni PV, ni XP.
+	var art_key := EGG_ART if member.egg else member.dex_number
+	if art_key != _shown_number:
+		_shown_number = art_key
+		_sprite.texture = MenuArt.member_portrait(member.dex_number, member.egg)
 		_layout_art()
+	_level.visible = not member.egg
+	_hp_row.visible = not member.egg
+	_types.visible = not member.egg
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL if member.egg else Control.SIZE_FILL
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if member.egg \
+		else TextServer.AUTOWRAP_OFF
 	_name.text = member.display_name
 	_gender.texture = BattleInfoCard.GENDER_ICONS.get(member.gender, null)
 	_gender.modulate = BattleInfoCard.GENDER_COLORS.get(member.gender, UiTokens.TEXT)
 	_gender.visible = _gender.texture != null
-	_favorite.visible = member.favorite and _with_xp
+	_favorite.visible = member.favorite and _with_xp and not member.egg
 	_level.text = "%s %d" % [BattleInfoCard.LEVEL_TAG, member.level]
 	_status.text = member.status_text
 	_status.add_theme_color_override(&"font_color", StatusView.color(member.status_text))
@@ -86,8 +98,9 @@ func show_sheet(sheet: PokemonSheetView, animate: bool) -> void:
 	_xp_text.text = sheet.exp_text
 	_xp_text.visible = not sheet.exp_text.is_empty()
 	_xp_remaining.text = sheet.exp_remaining_text
-	_xp_remaining.visible = not sheet.exp_remaining_text.is_empty() and _with_xp
-	_xp_row.visible = _with_xp
+	_xp_remaining.visible = not sheet.exp_remaining_text.is_empty() and _with_xp \
+		and not member.egg
+	_xp_row.visible = _with_xp and not member.egg
 	if animate:
 		_play_switch()
 	_restart_breath()
@@ -122,7 +135,7 @@ func get_name_text() -> String:
 
 
 func get_level_text() -> String:
-	return _level.text
+	return _level.text if _level.visible else ""
 
 
 func get_status_text() -> String:
@@ -138,11 +151,11 @@ func get_favorite_pill() -> PanelContainer:
 
 
 func get_hp_text() -> String:
-	return _hp_text.text
+	return _hp_text.text if _hp_row.visible else ""
 
 
 func get_xp_text() -> String:
-	return _xp_text.text if _xp_text.visible else ""
+	return _xp_text.text if _xp_text.visible and _xp_row.visible else ""
 
 
 func get_xp_remaining_text() -> String:
@@ -310,6 +323,7 @@ func _build() -> void:
 	level_row.add_child(_types)
 
 	var hp_row := HBoxContainer.new()
+	_hp_row = hp_row
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_row.add_theme_constant_override(&"separation", UiTokens.GAP)
 	add_child(hp_row)

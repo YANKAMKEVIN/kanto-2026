@@ -35,7 +35,7 @@ static func current_period() -> StringName:
 static func level_up_target(pokemon: Pokemon, data: PokemonData,
 		period: StringName = &"") -> StringName:
 	var species := data.get_species(pokemon.species_id)
-	if species == null:
+	if species == null or pokemon.is_egg(): # Un œuf n'évolue pas.
 		return &""
 	var moment := period if not period.is_empty() else current_period()
 	for rule: EvolutionRule in species.evolutions:
@@ -50,7 +50,7 @@ static func level_up_target(pokemon: Pokemon, data: PokemonData,
 ## Espèce obtenue en utilisant l'objet [param item_id] sur [param pokemon], ou &"".
 static func item_target(pokemon: Pokemon, item_id: StringName, data: PokemonData) -> StringName:
 	var species := data.get_species(pokemon.species_id)
-	if species == null or item_id.is_empty():
+	if species == null or item_id.is_empty() or pokemon.is_egg():
 		return &""
 	for rule: EvolutionRule in species.evolutions:
 		if rule.method == EvolutionRule.Method.ITEM and rule.item == item_id:

@@ -55,7 +55,8 @@ class VisibilityInput:
 
 ## Vrai si [param pokemon] peut être compagnon (FAIRE SORTIR n'existe que pour lui).
 static func is_eligible(pokemon: Pokemon, catalog: CompanionCatalog) -> bool:
-	return pokemon != null and catalog != null and catalog.is_eligible_species(pokemon.species_id)
+	return pokemon != null and not pokemon.is_egg() and catalog != null \
+		and catalog.is_eligible_species(pokemon.species_id)
 
 
 ## Vrai si le compagnon doit être montré sur la carte.

@@ -36,8 +36,10 @@ var max_hp: int = 1
 ## "" ou [constant STATUS_FAINTED] ou [constant STATUS_POISON] (voir [StatusView]).
 var status_text: String = ""
 var favorite: bool = false
-## JOH0 : un œuf (nom « Œuf », phrase des pas restants dans [member status_text], icône d'œuf
-## à la place du portrait).
+## JOH0 : un œuf (nom « Œuf », phrase des pas restants dans [member status_text], image d'œuf
+## à la place du portrait : [method MenuArt.egg]). La vue ne porte alors **rien** de ce qu'il
+## contient : [member species_id] vide, [member dex_number] 0, pas de sexe, niveau et PV neutres
+## (1), que les écrans n'affichent pas.
 var egg: bool = false
 
 
