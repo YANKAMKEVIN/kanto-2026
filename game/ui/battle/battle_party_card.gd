@@ -24,6 +24,7 @@ var _level: Label
 var _tag: Label
 var _hp_bar: HpBar
 var _hp_text: Label
+var _hp_row: HBoxContainer
 var _reason: Label
 var _dimmed: Array[Control] = []
 var _shake_tween: Tween
@@ -46,7 +47,10 @@ func set_view(view: BattlePartyView) -> void:
 	_view = view
 	if view == null:
 		return
-	_thumb.texture = MenuArt.pokemon_thumbnail(view.dex_number)
+	# Un œuf (JOH0) : son image et son nom ; ni niveau ni PV (il ne combat pas).
+	_thumb.texture = MenuArt.member_thumbnail(view.dex_number, view.egg)
+	_level.visible = not view.egg
+	_hp_row.visible = not view.egg
 	_name.text = view.display_name
 	_level.text = "%s %d" % [BattleInfoCard.LEVEL_TAG, view.level]
 	_hp_bar.set_hp(view.hp, view.max_hp)
@@ -79,11 +83,11 @@ func get_name_text() -> String:
 
 
 func get_level_text() -> String:
-	return _level.text
+	return _level.text if _level.visible else ""
 
 
 func get_hp_text() -> String:
-	return _hp_text.text
+	return _hp_text.text if _hp_row.visible else ""
 
 
 ## « ACTIF », le statut (« K.O. »), ou vide.
@@ -215,6 +219,7 @@ func _build() -> void:
 	name_row.add_child(_level)
 
 	var hp_row := HBoxContainer.new()
+	_hp_row = hp_row
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_row.add_theme_constant_override(&"separation", UiTokens.GAP)
 	info.add_child(hp_row)

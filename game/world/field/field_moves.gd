@@ -157,6 +157,8 @@ func _named(result: Result, party: Party, data: PokemonData) -> Result:
 
 ## [param hm] null : capacité sans CS, il faut la connaître.
 func _can_use(move: StringName, hm: ItemData, pokemon: Pokemon, data: PokemonData) -> bool:
+	if pokemon.is_egg(): # Un œuf n'utilise aucune capacité de terrain.
+		return false
 	if pokemon.knows_move(move):
 		return true
 	return hm != null and data != null and data.can_learn_hm(pokemon.species_id, hm.hm_number)

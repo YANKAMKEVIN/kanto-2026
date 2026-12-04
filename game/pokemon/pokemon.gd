@@ -85,6 +85,8 @@ var bond: int = DEFAULT_BOND
 ## déjà son espèce, son niveau, son sexe et ses capacités (tirés à la création) mais ne combat
 ## pas ([method is_egg]). Sauvegardé (v10) seulement s'il est > 0.
 var egg_steps: int = 0
+## Nom affiché d'un œuf ([method display_name]) : le joueur ne connaît pas encore l'espèce.
+const EGG_NAME: String = "Œuf"
 ## Variante de couleur unique (JOH6, JH-46 : le Léviator rouge ; [PokemonVariant]) ; &"" = forme
 ## normale. Sauvegardée seulement si non vide (clé « variant », absente avant le JOH6 : aucune
 ## migration, pas de changement de version).
@@ -116,8 +118,11 @@ func ensure_uid() -> String:
 	return uid
 
 
-## Nom affiché : le surnom, sinon le nom de l'espèce.
+## Nom affiché : le surnom, sinon le nom de l'espèce. Un œuf s'appelle [constant EGG_NAME] tant
+## qu'il n'a pas éclos : ni son espèce ni un surnom ne sortent d'ici, quel que soit l'écran.
 func display_name(data: PokemonData) -> String:
+	if is_egg():
+		return EGG_NAME
 	if not nickname.is_empty():
 		return nickname
 	var species := data.get_species(species_id)

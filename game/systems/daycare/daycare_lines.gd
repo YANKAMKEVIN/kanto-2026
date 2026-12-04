@@ -28,6 +28,8 @@ const RETURNED: StringName = &"daycare_returned"
 const RETURNED_SHORT: StringName = &"daycare_returned_short"
 ## T-12.
 const AFTER: StringName = &"daycare_after"
+## Raison montrée sur la carte d'un œuf à l'écran du dépôt (JOH0 : un œuf ne se confie pas [D]).
+const EGG_TEXT: String = "Un œuf ne peut pas être confié."
 ## Dialogues joués par le [DaycareDirector] (tous sauf celui du gardien).
 const PLAYED_BY_DIRECTOR: Array[StringName] = [
 	OFFER, PICK, LAST_ABLE, DEPOSITED, VISIT, VISIT_LEVELS, PARTY_FULL, RETURNED, RETURNED_SHORT,
@@ -91,4 +93,6 @@ static func pick_view(daycare: Daycare, party: Party, refused_title: String) -> 
 				view.refusals[index] = StorageViews.LAST_POKEMON_TEXT
 			DaycareRules.Status.LAST_ABLE:
 				view.refusals[index] = StorageViews.LAST_ABLE_TEXT
+			DaycareRules.Status.EGG:
+				view.refusals[index] = EGG_TEXT
 	return view

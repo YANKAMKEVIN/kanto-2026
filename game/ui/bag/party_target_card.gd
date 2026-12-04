@@ -32,6 +32,7 @@ var _level: Label
 var _status: Label
 var _hp_bar: HpBar
 var _hp_text: Label
+var _hp_row: HBoxContainer
 var _reason: Label
 var _chevron: TextureRect
 var _dimmed: Array[Control] = []
@@ -78,7 +79,10 @@ func set_target(target: PartyTargetView) -> void:
 	_status.visible = not member.status_text.is_empty()
 	_hp_bar.set_hp(member.hp, member.max_hp)
 	_hp_text.text = BattleInfoCard.HP_FORMAT % [member.hp, member.max_hp]
-	_thumb.texture = MenuArt.pokemon_thumbnail(member.dex_number)
+	# Un œuf (JOH0) : son image et son nom ; ni niveau ni PV.
+	_level.visible = not member.egg
+	_hp_row.visible = not member.egg
+	_thumb.texture = MenuArt.member_thumbnail(member.dex_number, member.egg)
 	var shows_reason := not target.usable or target.show_reason
 	_reason.text = target.reason if shows_reason else ""
 	_reason.visible = shows_reason and not target.reason.is_empty()
@@ -171,11 +175,11 @@ func get_name_text() -> String:
 
 
 func get_level_text() -> String:
-	return _level.text
+	return _level.text if _level.visible else ""
 
 
 func get_hp_text() -> String:
-	return _hp_text.text
+	return _hp_text.text if _hp_row.visible else ""
 
 
 func get_status_text() -> String:
@@ -202,7 +206,7 @@ func get_hp_bar() -> HpBar:
 
 
 func get_all_text() -> String:
-	return "%s %s %s %s %s" % [_name.text, _level.text, get_status_text(), _hp_text.text,
+	return "%s %s %s %s %s" % [_name.text, get_level_text(), get_status_text(), get_hp_text(),
 		get_reason_text()]
 
 
@@ -251,6 +255,7 @@ func _build() -> void:
 	name_row.add_child(_status)
 
 	var hp_row := HBoxContainer.new()
+	_hp_row = hp_row
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_row.add_theme_constant_override(&"separation", UiTokens.GAP)
 	info.add_child(hp_row)

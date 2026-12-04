@@ -118,6 +118,8 @@ static func _check_item(item: ItemData, context: StringName) -> Check:
 static func _check_pokemon(item: ItemData, pokemon: Pokemon) -> Check:
 	if pokemon == null:
 		return Check.NOT_USABLE
+	if pokemon.is_egg(): # Un œuf ne reçoit aucun objet (« Sans effet »).
+		return Check.NO_EFFECT
 	if item.is_revive():
 		return Check.OK if pokemon.is_fainted() else Check.NOT_FAINTED
 	if pokemon.is_fainted():

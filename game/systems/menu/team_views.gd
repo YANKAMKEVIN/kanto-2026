@@ -18,6 +18,7 @@ const PLACE_LABELS: Dictionary[Pokemon.Origin, String] = {
 	Pokemon.Origin.UNKNOWN: "Rencontré à",
 	Pokemon.Origin.GIFT: "Reçu à", # J20 : Pokémon donné (texte du starter)
 	Pokemon.Origin.TRADE: "Reçu en échange à", # J25 : échange fixe [D]
+	Pokemon.Origin.EGG: "Éclos à", # JOH0 : œuf éclos [D] (absent : la fiche d'un éclos plantait)
 }
 ## Phrase d'attachement du starter (onglet Histoire).
 const STARTER_NOTE: String = "Ton premier Pokémon"
@@ -55,6 +56,11 @@ static func sheet(pokemon: Pokemon, index: int, data: PokemonData, zones: ZoneLi
 		pokedex: Pokedex, pokedex_visible: bool) -> PokemonSheetView:
 	var view := PokemonSheetView.new()
 	view.member = DashboardViews.member(pokemon, index, data)
+	if pokemon.is_egg():
+		# Un œuf : ni espèce, ni type, ni XP, ni statistiques, ni capacités, ni évolution.
+		view.species_name = EggRules.NAME
+		view.history = history(pokemon, zones)
+		return view
 	var species := data.get_species(pokemon.species_id)
 	view.species_name = species.name if species != null else String(pokemon.species_id)
 	if species != null:
@@ -80,7 +86,7 @@ static func sheet(pokemon: Pokemon, index: int, data: PokemonData, zones: ZoneLi
 static func field_actions(pokemon: Pokemon, data: PokemonData,
 		field_moves: Array[StringName]) -> Dictionary[int, StringName]:
 	var actions: Dictionary[int, StringName] = {}
-	if field_moves.is_empty():
+	if field_moves.is_empty() or pokemon.is_egg():
 		return actions
 	var index := 0
 	for slot: MoveSlot in pokemon.moves:
@@ -123,7 +129,7 @@ static func stats(pokemon: Pokemon) -> Array[StatView]:
 static func history(pokemon: Pokemon, zones: ZoneLibrary) -> HistoryView:
 	var view := HistoryView.new()
 	view.note = STARTER_NOTE if pokemon.origin == Pokemon.Origin.STARTER else ""
-	view.place_label = PLACE_LABELS[pokemon.origin]
+	view.place_label = PLACE_LABELS.get(pokemon.origin, PLACE_LABELS[Pokemon.Origin.UNKNOWN])
 	if zones != null and not pokemon.met_map.is_empty():
 		view.place = zones.zone_name_of(pokemon.met_map)
 	view.met_level = maxi(pokemon.met_level, 0)

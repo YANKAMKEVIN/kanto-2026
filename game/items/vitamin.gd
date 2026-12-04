@@ -52,7 +52,7 @@ static func check(pokemon: Pokemon, item: ItemData) -> Check:
 ## EV que [param item] ferait gagner à [param pokemon], par statistique (vide : aucun effet).
 static func gains(pokemon: Pokemon, item: ItemData) -> Dictionary[StringName, int]:
 	var result: Dictionary[StringName, int] = {}
-	if pokemon == null or not is_vitamin(item):
+	if pokemon == null or pokemon.is_egg() or not is_vitamin(item):
 		return result
 	var room := EV_TOTAL_MAX - total_evs(pokemon)
 	for stat: StringName in item.vitamin_stats:

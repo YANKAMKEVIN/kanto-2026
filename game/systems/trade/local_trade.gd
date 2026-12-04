@@ -35,7 +35,7 @@ const REFUSED_REASON: String = "Rien ne se passerait"
 ## règle avec objet, JOH0 `jalon-joh0.md` §2.8, ne compte que si [param bag] contient l'objet),
 ## ou null.
 static func trade_rule(pokemon: Pokemon, data: PokemonData, bag: Bag = null) -> EvolutionRule:
-	if pokemon == null or data == null:
+	if pokemon == null or data == null or pokemon.is_egg(): # Un œuf ne s'échange pas.
 		return null
 	var species := data.get_species(pokemon.species_id)
 	if species == null:

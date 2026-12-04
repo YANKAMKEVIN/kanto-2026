@@ -28,6 +28,8 @@ const IN_BATTLE_TEXT: String = "Les CT s'utilisent hors combat."
 static func check(pokemon: Pokemon, item: ItemData, data: PokemonData) -> Check:
 	if pokemon == null or item == null or not item.is_tm() or not data.has_move(item.teaches):
 		return Check.INCOMPATIBLE
+	if pokemon.is_egg(): # Un œuf n'apprend rien et ne dit rien de son espèce.
+		return Check.INCOMPATIBLE
 	if pokemon.knows_move(item.teaches):
 		return Check.KNOWN
 	var compatible := data.can_learn_hm(pokemon.species_id, item.hm_number) if item.is_hm() \

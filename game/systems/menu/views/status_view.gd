@@ -17,6 +17,8 @@ const STATUS_TEXTS: Dictionary[StringName, String] = {
 }
 ## Type dont la pastille porte chaque statut (couleur de [constant UiTokens.TYPE_COLORS]) ;
 ## défauts du J11 (règle 4) : paralysie Électrik, sommeil Normal, brûlure Feu, gel Glace.
+## Phrases d'un œuf portées par la ligne de statut ([method EggRules.hint_text]).
+const EGG_HINTS: Array[String] = [EggRules.HINT_CALM, EggRules.HINT_MOVING, EggRules.HINT_SOON]
 const BADGE_TYPES: Dictionary[StringName, StringName] = {
 	StatusRules.POISON: &"poison", StatusRules.PARALYSIS: &"electric",
 	StatusRules.SLEEP: &"normal", StatusRules.BURN: &"fire", StatusRules.FREEZE: &"ice",
@@ -47,6 +49,9 @@ static func color(label: String) -> Color:
 		else StatusRules.NONE
 	if status != StatusRules.NONE:
 		return UiTokens.TYPE_COLORS[BADGE_TYPES[status]].lightened(0.35)
+	# La phrase d'un œuf (JOH0) n'est pas une alerte : texte discret, jamais le rouge du K.O.
+	if EGG_HINTS.has(label):
+		return UiTokens.TEXT_MUTED
 	return UiTokens.HP_LOW
 
 

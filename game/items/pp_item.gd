@@ -50,7 +50,8 @@ static func check(pokemon: Pokemon, item: ItemData, data: PokemonData) -> Check:
 
 ## OK si [param item] change quelque chose à la capacité [param slot] de [param pokemon].
 static func check_move(pokemon: Pokemon, slot: int, item: ItemData, data: PokemonData) -> Check:
-	if pokemon == null or not is_pp_item(item) or slot < 0 or slot >= pokemon.moves.size():
+	if pokemon == null or pokemon.is_egg() or not is_pp_item(item) or slot < 0 \
+			or slot >= pokemon.moves.size():
 		return Check.NO_EFFECT
 	var move := pokemon.moves[slot]
 	if item.field_use == ItemData.FIELD_USE_PP_UP:

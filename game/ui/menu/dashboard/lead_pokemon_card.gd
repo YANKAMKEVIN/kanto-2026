@@ -21,6 +21,7 @@ var _status: Label
 var _level: Label
 var _hp_bar: HpBar
 var _hp_text: Label
+var _hp_row: HBoxContainer
 
 
 func _init() -> void:
@@ -50,7 +51,10 @@ func setup(view: TeamMemberView) -> void:
 	_level.text = "%s %d" % [BattleInfoCard.LEVEL_TAG, view.level]
 	_hp_bar.set_hp(view.hp, view.max_hp)
 	_hp_text.text = BattleInfoCard.HP_FORMAT % [view.hp, view.max_hp]
-	_thumb.texture = MenuArt.pokemon_thumbnail(view.dex_number)
+	# Un œuf en tête (JOH0) : son image, son nom et la phrase des pas ; ni niveau ni PV.
+	_level.visible = not view.egg
+	_hp_row.visible = not view.egg
+	_thumb.texture = MenuArt.member_thumbnail(view.dex_number, view.egg)
 
 
 func get_name_text() -> String:
@@ -58,11 +62,11 @@ func get_name_text() -> String:
 
 
 func get_level_text() -> String:
-	return _level.text
+	return _level.text if _level.visible else ""
 
 
 func get_hp_text() -> String:
-	return _hp_text.text
+	return _hp_text.text if _hp_row.visible else ""
 
 
 func get_status_text() -> String:
@@ -143,6 +147,7 @@ func _build() -> void:
 	info.add_child(_level)
 
 	var hp_row := HBoxContainer.new()
+	_hp_row = hp_row
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_row.add_theme_constant_override(&"separation", UiTokens.GAP)
 	info.add_child(hp_row)

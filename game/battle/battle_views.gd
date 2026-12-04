@@ -56,18 +56,20 @@ static func party(battle: Battle, data: PokemonData,
 		var pokemon := members[i]
 		var view := BattlePartyView.new()
 		view.party_index = i
-		view.species_id = pokemon.species_id
+		view.species_id = EggRules.shown_species(pokemon)
 		view.display_name = pokemon.display_name(data)
-		view.level = pokemon.level
-		view.hp = pokemon.hp
-		view.max_hp = pokemon.max_hp()
-		var species := data.get_species(pokemon.species_id)
+		view.egg = pokemon.is_egg()
+		# Un œuf (JOH0) ne dit rien de ce qu'il contient : ni niveau, ni PV, ni type, ni image.
+		view.level = 1 if view.egg else pokemon.level
+		view.hp = 1 if view.egg else pokemon.hp
+		view.max_hp = 1 if view.egg else pokemon.max_hp()
+		var species := data.get_species(view.species_id) if not view.egg else null
 		if species != null:
 			view.dex_number = species.dex
 			view.type_ids = species.types.duplicate()
 			for type: StringName in species.types:
 				view.type_names.append(chart.get_type_name(type))
-		view.status_text = StatusView.text(pokemon)
+		view.status_text = "" if view.egg else StatusView.text(pokemon)
 		view.active = pokemon == active and not pokemon.is_fainted()
 		var check := battle.check_switch(i)
 		var trapped := check == Battle.SwitchCheck.OK and battle.is_player_trapped() \

@@ -54,6 +54,7 @@ var _status: Label
 var _level: Label
 var _hp_bar: HpBar
 var _hp_text: Label
+var _hp_row: HBoxContainer
 var _ball: TextureRect
 
 
@@ -120,7 +121,18 @@ func set_member(view: TeamMemberView) -> void:
 		_level.text = "%s %d" % [BattleInfoCard.LEVEL_TAG, view.level]
 		_hp_bar.set_hp(view.hp, view.max_hp)
 		_hp_text.text = BattleInfoCard.HP_FORMAT % [view.hp, view.max_hp]
-		_thumb.texture = MenuArt.pokemon_thumbnail(view.dex_number)
+		# Un œuf (JOH0) : son image, son nom et la phrase des pas ; ni niveau ni PV.
+		_level.visible = not view.egg
+		_hp_row.visible = not view.egg
+		_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL if view.egg \
+			else Control.SIZE_FILL
+		# Sa phrase prend la place du niveau et des PV : deux lignes au plus, jamais hors carte.
+		_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if view.egg \
+			else TextServer.AUTOWRAP_OFF
+		_status.max_lines_visible = 2 if view.egg else -1
+		_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if view.egg \
+			else TextServer.OVERRUN_NO_TRIMMING
+		_thumb.texture = MenuArt.member_thumbnail(view.dex_number, view.egg)
 	set_look(Look.NORMAL)
 
 
@@ -158,11 +170,11 @@ func get_name_text() -> String:
 
 
 func get_level_text() -> String:
-	return _level.text
+	return _level.text if _level.visible else ""
 
 
 func get_hp_text() -> String:
-	return _hp_text.text
+	return _hp_text.text if _hp_row.visible else ""
 
 
 func get_status_text() -> String:
@@ -185,7 +197,7 @@ func get_hp_bar() -> HpBar:
 func get_all_text() -> String:
 	if _view == null:
 		return ""
-	return "%s %s %s %s" % [_name.text, get_status_text(), _level.text, _hp_text.text]
+	return "%s %s %s %s" % [_name.text, get_status_text(), get_level_text(), get_hp_text()]
 
 
 func _release(local_position: Vector2) -> void:
@@ -285,6 +297,7 @@ func _build() -> void:
 	level_row.add_child(_status)
 
 	var hp_row := HBoxContainer.new()
+	_hp_row = hp_row
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_row.add_theme_constant_override(&"separation", UiTokens.GAP)
 	info.add_child(hp_row)

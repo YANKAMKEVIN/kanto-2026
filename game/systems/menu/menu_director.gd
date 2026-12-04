@@ -447,12 +447,13 @@ func move_member(from: int, to: int) -> bool:
 	return true
 
 
-## Inverse le favori du Pokémon [param index]. Faux si la place n'existe pas.
+## Inverse le favori du Pokémon [param index]. Faux si la place n'existe pas ou porte un œuf
+## (jamais favori, comme au Stockage : [constant StorageRules.Status.EGG]).
 func toggle_favorite(index: int) -> bool:
 	if _state == null:
 		return false
 	var pokemon: Pokemon = _state.party.get_at(index)
-	if pokemon == null:
+	if pokemon == null or pokemon.is_egg():
 		return false
 	pokemon.favorite = not pokemon.favorite
 	mark_changed()

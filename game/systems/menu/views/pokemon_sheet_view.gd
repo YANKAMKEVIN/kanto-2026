@@ -42,8 +42,12 @@ var field_moves: Dictionary[int, StringName] = {}
 
 
 ## Vue affichable : un membre valide, au moins un type, six statistiques, une capacité, une
-## histoire (éventuellement vide).
+## histoire (éventuellement vide). Un œuf ([member TeamMemberView.egg]) : un membre valide, une
+## histoire, et **rien** de l'espèce (ni type, ni statistique, ni capacité, ni évolution).
 func is_valid() -> bool:
+	if member != null and member.egg:
+		return member.is_valid() and history != null and type_ids.is_empty() \
+			and stats.is_empty() and moves.is_empty() and evolution.is_empty()
 	return member != null and member.is_valid() and not type_ids.is_empty() \
 		and type_ids.size() == type_names.size() and stats.size() == SpeciesData.STATS.size() \
 		and not moves.is_empty() and history != null

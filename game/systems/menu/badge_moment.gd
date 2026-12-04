@@ -29,6 +29,8 @@ static func details(badge_id: StringName, party: Party) -> Dictionary:
 	var team: Array = []
 	if party != null:
 		for pokemon: Pokemon in party.get_all():
+			if pokemon.is_egg(): # Un œuf (JOH0) n'est pas du souvenir : il ne dit pas son espèce.
+				continue
 			team.append({
 				KEY_SPECIES: String(pokemon.species_id),
 				KEY_LEVEL: pokemon.level,
