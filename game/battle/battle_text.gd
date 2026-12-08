@@ -63,6 +63,7 @@ extends RefCounted
 ## Lot 2 : SUBSTITUTE_MADE → « substitute_made » ; SUBSTITUTE_HIT → critique et efficacité comme
 ## un DAMAGE, puis « substitute_hit » ; SUBSTITUTE_BROKE → « substitute_broke » ; ENDURE_SET →
 ## « endure_set » ; ENDURED → « endured » ; SAFEGUARDED → « safeguarded » ({move} : Rune Protect).
+## Lot 3a : BINDING_FREED, FORESEEN, FUTURE_HIT, LOCKED_ON, IDENTIFIED → [constant _JOHTO_TEMPLATES].
 ## Jalon 19 : RECHARGING → « recharging » (Ultralaser) ; SCARED_AWAY → « scared_away »
 ## (Hurlement, combat sauvage) ; FORCED_OUT → « forced_out » (Hurlement contre un Dresseur, puis
 ## « sent_out_player » ou « sent_out_foe » du remplaçant).
@@ -196,6 +197,8 @@ const TEMPLATE_IDS: Array[StringName] = [
 	# Attaques de Johto, lot 2 : Clonage, Ténacité, Rune Protect.
 	&"substitute_made", &"substitute_hit", &"substitute_broke", &"endure_set", &"endured",
 	&"safeguarded",
+	# Attaques de Johto, lot 3a : Tour Rapide, Prescience, Verrouillage, Clairvoyance.
+	&"binding_freed", &"foreseen", &"future_hit", &"locked_on", &"identified",
 ]
 ## Entre deux gains de statistiques du bilan (« PV +2 · Attaque +1 »).
 const SUMMARY_SEPARATOR: String = " · "
@@ -223,6 +226,14 @@ const _WEATHER_PREFIXES: Dictionary[BattleEvent.Kind, String] = {
 	BattleEvent.Kind.WEATHER_CONTINUES: "weather_continues",
 	BattleEvent.Kind.WEATHER_ENDED: "weather_ended",
 	BattleEvent.Kind.WEATHER_DAMAGED: "weather_damaged",
+}
+## Attaques de Johto, lot 3a : modèle de chaque événement (une phrase, sans condition).
+const _JOHTO_TEMPLATES: Dictionary[BattleEvent.Kind, StringName] = {
+	BattleEvent.Kind.BINDING_FREED: &"binding_freed",
+	BattleEvent.Kind.FORESEEN: &"foreseen",
+	BattleEvent.Kind.FUTURE_HIT: &"future_hit",
+	BattleEvent.Kind.LOCKED_ON: &"locked_on",
+	BattleEvent.Kind.IDENTIFIED: &"identified",
 }
 ## J23 : modèle de chaque événement de la rencontre Safari.
 const _SAFARI_TEMPLATES: Dictionary[BattleEvent.Kind, StringName] = {
@@ -539,6 +550,9 @@ func lines(event: BattleEvent, data: PokemonData, trainer: TrainerData = null) \
 			result.append(_fill(&"endured", event, data))
 		BattleEvent.Kind.SAFEGUARDED:
 			result.append(_fill(&"safeguarded", event, data))
+		BattleEvent.Kind.BINDING_FREED, BattleEvent.Kind.FORESEEN, BattleEvent.Kind.FUTURE_HIT, \
+				BattleEvent.Kind.LOCKED_ON, BattleEvent.Kind.IDENTIFIED:
+			result.append(_fill(_JOHTO_TEMPLATES[event.kind], event, data))
 		BattleEvent.Kind.WEATHER_STARTED, BattleEvent.Kind.WEATHER_CONTINUES, \
 				BattleEvent.Kind.WEATHER_ENDED, BattleEvent.Kind.WEATHER_DAMAGED:
 			var weather_id := StringName("%s_%s" % [_WEATHER_PREFIXES[event.kind], event.weather])

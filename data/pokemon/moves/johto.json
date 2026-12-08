@@ -7,8 +7,8 @@
 	"ancient_power": {
 		"name": "Pouvoir Antique", "type": "rock", "category": "special",
 		"power": 60, "accuracy": 100, "pp": 5,
-		"pending_effects": ["all_stats_up_chance"],
-		"description": "Une force venue du fond des âges frappe la cible. Le gain de statistiques est sans effet dans le moteur actuel."
+		"effects": [{"kind": "omniboost", "chance": 10}],
+		"description": "Une force venue du fond des âges frappe la cible. Peut augmenter toutes les statistiques du lanceur."
 	},
 	"baton_pass": {
 		"name": "Relais", "type": "normal", "category": "status",
@@ -19,8 +19,8 @@
 	"beat_up": {
 		"name": "Baston", "type": "dark", "category": "physical",
 		"power": 20, "accuracy": 100, "pp": 10,
-		"pending_effects": ["beat_up"],
-		"description": "Les équipiers du lanceur frappent à tour de rôle. Seul un coup simple est joué dans le moteur actuel."
+		"effects": [{"kind": "beat_up"}],
+		"description": "Chaque Pokémon de l'équipe en état de se battre frappe la cible à tour de rôle."
 	},
 	"charm": {
 		"name": "Charme", "type": "fairy", "category": "status",
@@ -73,8 +73,8 @@
 	"false_swipe": {
 		"name": "Faux-Chage", "type": "normal", "category": "physical",
 		"power": 40, "accuracy": 100, "pp": 40,
-		"pending_effects": ["false_swipe"],
-		"description": "Une attaque retenue qui ne devrait pas achever la cible. Le garde-fou est sans effet dans le moteur actuel."
+		"effects": [{"kind": "false_swipe"}],
+		"description": "Une attaque retenue qui laisse toujours au moins 1 PV à la cible."
 	},
 	"feint_attack": {
 		"name": "Feinte", "type": "dark", "category": "physical",
@@ -84,8 +84,8 @@
 	"flail": {
 		"name": "Gigotage", "type": "normal", "category": "physical",
 		"power": 40, "accuracy": 100, "pp": 15,
-		"pending_effects": ["flail"],
-		"description": "Le lanceur se débat d'autant plus fort qu'il est faible. La puissance variable est sans effet dans le moteur actuel."
+		"effects": [{"kind": "low_hp_power"}],
+		"description": "Le lanceur se débat d'autant plus fort qu'il est faible : plus ses PV sont bas, plus la puissance est grande."
 	},
 	"flame_wheel": {
 		"name": "Roue de Feu", "type": "fire", "category": "physical",
@@ -96,14 +96,14 @@
 	"foresight": {
 		"name": "Clairvoyance", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 40,
-		"pending_effects": ["foresight"],
-		"description": "Le lanceur perce à jour la cible, même un Spectre. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "foresight"}],
+		"description": "Le lanceur perce la cible à jour : Normal et Combat touchent un Spectre, et son esquive ne compte plus."
 	},
 	"future_sight": {
 		"name": "Prescience", "type": "psychic", "category": "special",
 		"power": 80, "accuracy": 100, "pp": 10,
-		"pending_effects": ["delayed_hit"],
-		"description": "Une vision frappe la cible. Le délai de deux tours est sans effet dans le moteur actuel."
+		"effects": [{"kind": "delayed_hit"}],
+		"description": "Une vision frappe la cible deux tours plus tard."
 	},
 	"heal_bell": {
 		"name": "Glas de Soin", "type": "normal", "category": "status",
@@ -114,8 +114,8 @@
 	"lock_on": {
 		"name": "Verrouillage", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["lock_on"],
-		"description": "Le lanceur garde la cible en ligne de mire : sa prochaine attaque touchera. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "lock_on"}],
+		"description": "Le lanceur garde la cible en ligne de mire : sa prochaine attaque touchera à coup sûr."
 	},
 	"mean_look": {
 		"name": "Regard Noir", "type": "normal", "category": "status",
@@ -143,8 +143,8 @@
 	"mirror_coat": {
 		"name": "Voile Miroir", "type": "psychic", "category": "status",
 		"accuracy": 100, "pp": 20, "priority": -5,
-		"pending_effects": ["mirror_coat"],
-		"description": "Renvoie le double des dégâts d'une attaque spéciale reçue. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "mirror_coat"}],
+		"description": "Renvoie le double des dégâts de la dernière attaque spéciale reçue."
 	},
 	"moonlight": {
 		"name": "Rayon Lune", "type": "fairy", "category": "status",
@@ -173,8 +173,8 @@
 	"pursuit": {
 		"name": "Poursuite", "type": "dark", "category": "physical",
 		"power": 40, "accuracy": 100, "pp": 20,
-		"pending_effects": ["pursuit_switch"],
-		"description": "Le lanceur frappe la cible. Le coup double contre un Pokémon qui s'enfuit est sans effet dans le moteur actuel."
+		"effects": [{"kind": "pursuit"}],
+		"description": "Le lanceur frappe la cible. Puissance doublée contre un Pokémon qui quitte le terrain."
 	},
 	"rain_dance": {
 		"name": "Danse Pluie", "type": "water", "category": "status",
@@ -185,21 +185,20 @@
 	"rapid_spin": {
 		"name": "Tour Rapide", "type": "normal", "category": "physical",
 		"power": 50, "accuracy": 100, "pp": 40,
-		"effects": [{ "kind": "stat_stage", "stat": "spe", "stages": 1, "target": "self" }],
-		"pending_effects": ["free_binding"],
-		"description": "Le lanceur tournoie et frappe. Augmente sa Vitesse ; se libérer des liens est sans effet dans le moteur actuel."
+		"effects": [{"kind": "stat_stage", "stat": "spe", "stages": 1, "target": "self"}, {"kind": "free_binding"}],
+		"description": "Le lanceur tournoie et frappe. Augmente sa Vitesse et le libère des liens et de Vampigraine."
 	},
 	"reversal": {
 		"name": "Contre", "type": "fighting", "category": "physical",
 		"power": 40, "accuracy": 100, "pp": 15,
-		"pending_effects": ["reversal"],
-		"description": "Un sursaut d'énergie d'autant plus violent que le lanceur est à bout. La puissance variable est sans effet dans le moteur actuel."
+		"effects": [{"kind": "low_hp_power"}],
+		"description": "Un sursaut d'énergie d'autant plus violent que le lanceur est à bout : plus ses PV sont bas, plus la puissance est grande."
 	},
 	"rollout": {
 		"name": "Roulade", "type": "rock", "category": "physical",
 		"power": 30, "accuracy": 90, "pp": 20,
-		"pending_effects": ["rollout"],
-		"description": "Le lanceur roule sur la cible. L'enchaînement sur cinq tours est sans effet dans le moteur actuel."
+		"effects": [{"kind": "rollout"}],
+		"description": "Le lanceur roule sur la cible pendant cinq tours. La puissance double à chaque coup qui touche ; un raté arrête tout."
 	},
 	"sacred_fire": {
 		"name": "Feu Sacré", "type": "fire", "category": "physical",
@@ -228,9 +227,8 @@
 	"snore": {
 		"name": "Ronflement", "type": "normal", "category": "special",
 		"power": 50, "accuracy": 100, "pp": 15,
-		"effects": [{ "kind": "flinch", "chance": 30 }],
-		"pending_effects": ["requires_user_asleep"],
-		"description": "Un ronflement assourdissant. Peut apeurer la cible. Qu'il faille dormir pour l'utiliser est sans effet dans le moteur actuel."
+		"effects": [{"kind": "sleep_only"}, {"kind": "flinch", "chance": 30}],
+		"description": "Un ronflement assourdissant, utilisable seulement en dormant. Peut apeurer la cible."
 	},
 	"spark": {
 		"name": "Étincelle", "type": "electric", "category": "physical",

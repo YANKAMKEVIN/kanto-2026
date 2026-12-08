@@ -14,7 +14,11 @@ noté ici. Les textes de combat nouveaux sont écrits par Claude, à relire par 
 |---|---|---|
 | 1 | Danse Pluie, Zénith, Tempête de Sable (+ Fatal-Foudre, Lance-Soleil, Synthèse, Aurore, Rayon Lune) | codé |
 | 2 | Clonage, Ténacité, Rune Protect | codé |
-| 3 | Relais, Regard Noir, Requiem, Prescience, Roulade, Gigotage, Contre, Voile Miroir, Poursuite, Tour Rapide, Faux-Chage, Malédiction, Encore, Morphing, Conversion, Conversion 2, Lien du Destin, Clairvoyance, Verrouillage, Boost, Brume, Glas de Soin, Ronflement, Pouvoir Antique, Baston | à faire |
+| 3a | Gigotage, Contre, Roulade, Faux-Chage, Poursuite, Tour Rapide, Baston, Prescience, Pouvoir Antique, Ronflement, Voile Miroir, Verrouillage, Clairvoyance | codé |
+| 3b | Relais, Regard Noir, Requiem, Malédiction, Encore, Morphing, Conversion, Conversion 2, Lien du Destin, Boost, Brume, Glas de Soin (+ Défense Spéc., l'objet) | à faire |
+
+Le lot 3 (25 attaques) est coupé en deux PR : 3a (puissance et coups), 3b (états qui durent et
+relais).
 
 ## 2. Lot 1 : la météo
 
@@ -84,3 +88,55 @@ les coups ! », « {pokemon} tient bon ! », « {pokemon} est protégé(e) par R
 
 Reportés (rendu) : le clone n'a pas d'image (le Pokémon reste affiché tel quel ; seuls les
 messages disent que le clone encaisse).
+
+## 4. Lot 3a : puissance et coups
+
+Code : `game/battle/johto_move_rules.gd` (règles pures), fonctions « lot 3a » en fin de
+`Battle` (`_powered`, `_roll_on`, `_pursue`, `_free_binding`, `_omniboost`, `_foresee`,
+`_future_hits`), `MoveData.with_power` (copie à la puissance du moment), `Battler` (Voile Miroir,
+Roulade, Verrouillage, Clairvoyance), `BattleSide` (vision de Prescience en route). Données :
+une sorte d'effet par attaque (`low_hp_power`, `rollout`, `false_swipe`, `pursuit`,
+`free_binding`, `beat_up`, `delayed_hit`, `omniboost`, `sleep_only`, `mirror_coat`, `lock_on`,
+`foresight`). Tests : `tests/unit/test_battle_johto_power.gd`.
+
+Règles [D] :
+- Gigotage, Contre : puissance selon ⌊48 × PV / PV max⌋ : ≤ 1 → 200, ≤ 4 → 150, ≤ 9 → 100,
+  ≤ 16 → 80, ≤ 32 → 40, sinon 20 ;
+- Roulade : 5 tours imposés (comme Mania : ni choix, ni changement), un seul PP ; puissance 30,
+  60, 120, 240, 480 ; un raté, une esquive, un « sans effet » ou un tour perdu (sommeil,
+  paralysie…) arrête la série. Boul'Armure ne la double pas (pas de lien entre les deux) ;
+- Faux-Chage : la cible garde au moins 1 PV (le clone, lui, encaisse tout) ;
+- Poursuite : puissance doublée contre un Pokémon qui quitte le terrain, frappé **avant** de
+  partir ; si le sortant tombe, le changement n'a pas lieu (le joueur choisit son remplaçant
+  après le K.O.). Un adversaire qui connaît Poursuite choisit son action avant le changement du
+  joueur (ses tirages viennent plus tôt, rien d'autre ne change) ;
+- Tour Rapide : après le coup, le lanceur se libère du piège (Ligotage…) et de Vampigraine ;
+- Baston : un coup par Pokémon de l'équipe ni K.O., ni œuf, ni atteint d'un statut (lanceur
+  compris), de puissance 5 + ⌊Attaque de base / 10⌋, avec l'Attaque du lanceur ; précision au
+  premier coup seulement ; échoue sans équipier en forme ;
+- Prescience : dégâts calculés au lancer (sans tirage de précision, mur compris), qui frappent le
+  Pokémon en jeu du camp visé à la fin du tour N + 2, après la météo ; échoue si une vision est
+  déjà en route vers ce camp ; un Pokémon K.O. à ce moment ne subit rien ;
+- Pouvoir Antique : 10 % de monter d'un niveau Attaque, Défense, Attaque Spéciale, Défense
+  Spéciale et Vitesse (un seul tirage) ;
+- Ronflement : seulement endormi (le sommeil ne l'empêche pas d'agir, il dort toujours) ;
+  éveillé, il échoue et dépense son PP ;
+- Voile Miroir (priorité −5) : 2 × les dégâts du dernier coup **spécial** reçu de la capacité
+  adverse la plus récente, sinon il rate (comme Riposte, mais sans regarder le type de
+  l'attaque) ; sans effet sur un Pokémon Ténèbres ;
+- Verrouillage : la capacité suivante du lanceur contre la même cible ne tire pas sa précision
+  (K.O. en un coup compris : le niveau compte toujours) ; valable une seule fois ;
+- Clairvoyance : jusqu'au changement de la cible, Normal et Combat la touchent même Spectre, et
+  l'esquive qu'elle a gagnée ne compte plus ;
+- IA : Ronflement seulement endormi, Voile Miroir seulement après un coup spécial reçu,
+  Verrouillage pas deux fois sur la même cible, Clairvoyance contre un Spectre ou une esquive
+  montée ; Prescience notée × 0,5 (elle frappe plus tard), Gigotage et Contre selon les PV ;
+- Métronome ne tire jamais Roulade (tours imposés), Mimique ne la copie pas.
+
+Textes (écrits par Claude) : « {pokemon} se libère de {move} ! » (Ligotage, Vampigraine…),
+« {pokemon} prévoit une attaque ! », « {pokemon} subit l'attaque Prescience ! », « {pokemon}
+verrouille sa cible ! », « {pokemon} est percé(e) à jour ! ».
+
+Reportés : la vision de Prescience n'a pas d'effet visuel à son arrivée (seuls le message et la
+barre de PV) ; `game/battle/battle.gd` dépasse 2 300 lignes : à découper (par exemple un module
+par famille d'effets) avant d'y ajouter un autre chantier.

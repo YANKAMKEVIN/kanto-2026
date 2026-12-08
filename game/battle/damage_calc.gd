@@ -17,6 +17,8 @@ extends RefCounted
 ## Feu juste après la base (avant le critique, arrondi vers le bas), la Défense Spéciale des
 ## Pokémon Roche dans le sable, la puissance de Lance-Soleil hors du soleil, et peut imposer la
 ## précision (Fatal-Foudre). &"" : temps clair, rien ne change.
+## Clairvoyance (lot 3a) : Normal et Combat touchent un Spectre identifié, dont l'esquive gagnée
+## ne compte plus ([method Battler.types_against]).
 
 ## Puissance de l'attaque qu'un Pokémon confus s'inflige (jalon 11, dossier 14 §3.2).
 const CONFUSION_POWER: int = 40
@@ -29,7 +31,7 @@ static func compute(attacker: Battler, defender: Battler, move: MoveData, chart:
 		rng: GameRng, check_accuracy: bool = true, weather: StringName = &"") -> DamageResult:
 	var result := DamageResult.new()
 	var attack_type := &"" if move.typeless else move.type
-	result.effectiveness = chart.multiplier(attack_type, defender.types)
+	result.effectiveness = chart.multiplier(attack_type, defender.types_against(attack_type))
 	if result.effectiveness == 0.0:
 		result.hit = true
 		return result
@@ -88,6 +90,10 @@ static func accuracy_check(attacker: Battler, defender: Battler, move: MoveData,
 	var accuracy := WeatherRules.accuracy(move, weather)
 	if accuracy == 0:
 		return true
-	var net := attacker.get_stage(&"acc") - defender.get_stage(&"eva")
+	var evasion := defender.get_stage(&"eva")
+	# Clairvoyance (Johto, lot 3a) : l'esquive gagnée par la cible ne compte plus.
+	if defender.identified:
+		evasion = mini(evasion, 0)
+	var net := attacker.get_stage(&"acc") - evasion
 	var threshold := floori(accuracy * Battler.accuracy_multiplier(net))
 	return rng.roll(100) <= threshold

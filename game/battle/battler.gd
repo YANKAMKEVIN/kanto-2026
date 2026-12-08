@@ -79,6 +79,15 @@ var last_move_id: StringName = &""
 var substitute_hp: int = 0
 var enduring: bool = false
 var endure_chain: int = 0
+## Attaques de Johto, lot 3a ([JohtoMoveRules] ; jamais sauvegardé, perdu au changement) :
+## dégâts du dernier coup spécial reçu (Voile Miroir, remis à 0 comme [member counter_damage]),
+## Roulade en cours (emplacement imposé, −1 = aucune ; coups déjà portés), cible verrouillée
+## (Verrouillage : la prochaine capacité contre elle touche), et Clairvoyance subie.
+var mirror_damage: int = 0
+var rollout_slot: int = -1
+var rollout_streak: int = 0
+var lock_on_target: Battler = null
+var identified: bool = false
 var _stages: Dictionary[StringName, int] = {}
 
 @warning_ignore_start("integer_division")
@@ -147,7 +156,7 @@ func clear_charge() -> void:
 ## Vrai si l'action du Pokémon est imposée (Patience, charge du jalon 14, repos d'Ultralaser du
 ## jalon 19) : [method locked_slot] donne la capacité à soumettre.
 func is_action_locked() -> bool:
-	return is_biding() or is_charging() or is_recharging() or is_rampaging()
+	return is_biding() or is_charging() or is_recharging() or is_rampaging() or is_rolling()
 
 
 ## Emplacement de la capacité imposée ([method is_action_locked]), ou −1.
@@ -158,6 +167,8 @@ func locked_slot() -> int:
 		return recharge_slot
 	if is_rampaging():
 		return rampage_slot
+	if is_rolling():
+		return rollout_slot
 	return charge_slot
 
 
@@ -166,6 +177,8 @@ func locked_slot() -> int:
 ## jalon 12, [method is_trapped]). Lu par l'IA qui change de Pokémon ([AiSwitchRule], jalon 13).
 func is_locked() -> bool:
 	return is_action_locked() or is_trapped()
+
+
 ## Vrai si un clone (Clonage) protège le Pokémon.
 func has_substitute() -> bool:
 	return substitute_hp > 0
@@ -248,3 +261,20 @@ func is_rampaging() -> bool:
 func clear_rampage() -> void:
 	rampage_slot = -1
 	rampage_turns = 0
+
+
+## Vrai si le Pokémon roule (Roulade, Johto lot 3a) : action imposée.
+func is_rolling() -> bool:
+	return rollout_slot >= 0
+
+
+## Arrête la Roulade en cours.
+func clear_rollout() -> void:
+	rollout_slot = -1
+	rollout_streak = 0
+
+
+## Types de défense contre une attaque de type [param move_type] (Clairvoyance,
+## [method JohtoMoveRules.defending_types]).
+func types_against(move_type: StringName) -> Array[StringName]:
+	return JohtoMoveRules.defending_types(types, move_type, identified)

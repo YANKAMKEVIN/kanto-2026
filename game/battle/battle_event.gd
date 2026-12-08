@@ -188,6 +188,12 @@ extends RefCounted
 ## - SAFEGUARDED : Rune Protect ([member move_id]) arrête une capacité de statut adverse.
 ## Rune Protect se lève et finit par SCREEN_STARTED / SCREEN_ENDED ([member move_id]
 ## « safeguard »).
+## Attaques de Johto, lot 3a :
+## - BINDING_FREED : Tour Rapide libère le lanceur ([member move_id] : le piège, ou
+##   « leech_seed ») ;
+## - FORESEEN : Prescience lancée (camp du lanceur) ; FUTURE_HIT : la vision frappe le Pokémon en
+##   jeu de ce camp (les dégâts suivent : DAMAGE ou SUBSTITUTE_HIT) ;
+## - LOCKED_ON : Verrouillage (camp du lanceur) ; IDENTIFIED : Clairvoyance (camp de la cible).
 ## Tous les autres événements sur un Pokémon portent dans [member status] son statut au moment
 ## de l'événement (SENT_OUT : la carte de PV l'affiche dès l'entrée ; FAINTED : toujours vide,
 ## le K.O. efface le statut).
@@ -219,6 +225,7 @@ enum Kind {
 	CRASHED,
 	WEATHER_STARTED, WEATHER_CONTINUES, WEATHER_ENDED, WEATHER_DAMAGED,
 	SUBSTITUTE_MADE, SUBSTITUTE_HIT, SUBSTITUTE_BROKE, ENDURE_SET, ENDURED, SAFEGUARDED,
+	BINDING_FREED, FORESEEN, FUTURE_HIT, LOCKED_ON, IDENTIFIED,
 }
 enum SideId { PLAYER, FOE }
 

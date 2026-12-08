@@ -139,7 +139,13 @@ static func score_move(move: MoveData, own: Battler, foe: Battler, chart: TypeCh
 			and not WeatherRules.skips_charge(move, weather) else 1.0
 		var sky := 1.0 if move.typeless else WeatherRules.damage_multiplier(weather, move.type) \
 			* WeatherRules.power_multiplier(move, weather)
-		return move.power * stab * effectiveness * accuracy * charge * sky
+		# Johto, lot 3a : Gigotage et Contre selon les PV ; Prescience frappe plus tard [D].
+		var power := move.power
+		if move.effect_of(MoveEffect.Kind.LOW_HP_POWER) != null:
+			power = JohtoMoveRules.low_hp_power(own.pokemon.hp, own.pokemon.max_hp())
+		if move.effect_of(MoveEffect.Kind.DELAYED_HIT) != null:
+			charge = CHARGE_FACTOR
+		return power * stab * effectiveness * accuracy * charge * sky
 	if is_low(own) or times_used >= STATUS_MAX_USES \
 			or not status_has_effect(move, own, foe, field):
 		return 0.0
@@ -157,7 +163,7 @@ static func is_status_move(move: MoveData) -> bool:
 	if move == null or move.is_damaging():
 		return false
 	for kind: MoveEffect.Kind in [MoveEffect.Kind.FIXED_DAMAGE, MoveEffect.Kind.OHKO,
-			MoveEffect.Kind.COUNTER, MoveEffect.Kind.BIDE]:
+			MoveEffect.Kind.COUNTER, MoveEffect.Kind.BIDE, MoveEffect.Kind.MIRROR_COAT]:
 		if move.effect_of(kind) != null:
 			return false
 	return true
@@ -254,6 +260,18 @@ static func status_has_effect(move: MoveData, own: Battler, foe: Battler,
 				# Johto, lot 1 : jamais la météo déjà en cours (elle échouerait).
 				if field == null or not field.has_weather(effect.weather):
 					return true
+			MoveEffect.Kind.MIRROR_COAT:
+				# Johto, lot 3a : seulement juste après un coup spécial reçu, comme Riposte [D].
+				if own.mirror_damage > 0:
+					return true
+			MoveEffect.Kind.LOCK_ON:
+				if own.lock_on_target != foe:
+					return true
+			MoveEffect.Kind.FORESIGHT:
+				# Utile contre un Spectre ou une cible qui a gagné de l'esquive [D].
+				if not foe.identified and (foe.types.has(JohtoMoveRules.GHOST)
+						or foe.get_stage(&"eva") > 0):
+					return true
 	return false
 
 
@@ -319,6 +337,10 @@ static func damaging_is_sensible(move: MoveData, own: Battler, foe: Battler) -> 
 	# Jalon 19 : Dévorêve rate sur une cible qui ne dort pas.
 	if move.effect_of(MoveEffect.Kind.REQUIRES_SLEEP) != null \
 			and foe.pokemon.status != StatusRules.SLEEP:
+		return false
+	# Johto, lot 3a : Ronflement échoue si le lanceur ne dort pas.
+	if move.effect_of(MoveEffect.Kind.SLEEP_ONLY) != null \
+			and own.pokemon.status != StatusRules.SLEEP:
 		return false
 	if move.effect_of(MoveEffect.Kind.SELF_KO) != null:
 		var max_hp := own.pokemon.max_hp()
