@@ -157,6 +157,7 @@ const TEMPLATE_IDS: Array[StringName] = [
 	&"confusion_ended", &"multi_hit", &"flinched", &"focused",
 	&"bide_started", &"bide_storing", &"bide_unleashed", &"bide_broken",
 	&"evolution_started", &"evolution_finished", &"evolution_cancelled", &"evolution_stop",
+	&"egg_hatch_started", &"egg_hatch_finished",
 	&"drain_hp", &"trap_wrap_started", &"trap_wrap_damaged", &"trap_bind_started",
 	&"trap_bind_damaged", &"trap_fire_spin_started", &"trap_fire_spin_damaged",
 	&"trap_clamp_started", &"trap_clamp_damaged", &"trap_ended",

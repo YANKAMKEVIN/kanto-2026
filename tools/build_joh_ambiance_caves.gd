@@ -1307,9 +1307,11 @@ func _gate_sprite(root: Node, gate: Node, id: String, foot: Vector2, flip: bool,
 
 
 func _save(root: Node, path: String) -> int:
+	for kept: String in (preload("res://tools/instance_overrides.gd")).keep(root):
+		print("  réglages d'instance gardés : %s" % kept)
 	var packed := PackedScene.new()
 	var err := packed.pack(root)
-	if err == OK:
+	if err == OK and not OS.get_cmdline_user_args().has("--dry"):
 		err = ResourceSaver.save(packed, path)
 	if err != OK:
 		_errors += 1

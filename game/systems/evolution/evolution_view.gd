@@ -32,3 +32,7 @@ var continue_text: String = ""
 ## [member EvolutionCandidate.cancellable]) : faux pour une pierre → l'écran ne montre pas
 ## [member stop_label] et le retour Android est sans effet ([method EvolutionScreen.transform]).
 var cancellable: bool = true
+## Éclosion d'un œuf ([member EvolutionCandidate.hatch]) : l'écran montre l'œuf peint
+## ([method MenuArt.egg]) au lieu de l'artwork de [member from_dex], qui reste 0, le fait
+## trembler de plus en plus fort au lieu d'alterner les silhouettes, et n'offre pas l'arrêt.
+var hatch: bool = false
