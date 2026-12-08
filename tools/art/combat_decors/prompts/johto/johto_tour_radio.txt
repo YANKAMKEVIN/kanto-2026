@@ -1,0 +1,23 @@
+DÉCOR DE COMBAT — TOUR RADIO DE DOUBLONVILLE, STUDIO (Kanto 2026, région de Johto). Image de PRODUCTION : le fond peint d'un écran de combat Pokémon sur smartphone en paysage. AUCUN Pokémon, AUCUN personnage, AUCUNE interface, AUCUN texte.
+
+@style : un décor de combat DÉJÀ VALIDÉ du même jeu. Reprends exactement sa VUE (caméra à hauteur d'yeux, légèrement plongeante, horizon dans le tiers haut, grand sol dégagé au centre), sa profondeur, sa facture de peinture, sa lumière et son niveau de détail. Ne reprends PAS son lieu ni ses objets.
+@lieu : la vue de dessus du vrai lieu du jeu (guide de palette et d'éléments seulement, pas de la vue).
+
+FORMAT : paysage très large (21:9), OPAQUE, cadrage plein, sans bord.
+
+LIEU : l'intérieur moderne d'une station de radio : grand plateau au sol de lino gris clair, au fond une baie vitrée de régie avec des consoles de mixage et des écrans éteints, des micros sur pied le long des murs, panneaux acoustiques bleu sombre, néons doux au plafond, câbles proprement rangés.
+
+COMPOSITION (fractions depuis le coin haut gauche) :
+- Horizon vers 36 % de la hauteur. Plan moyen (30 à 48 %) : le mur du fond avec la baie de régie et ses consoles, les micros sur pied et des enceintes à gauche et à droite.
+- Du bas jusqu'à 50 % de la hauteur : GRAND SOL DÉGAGÉ et PLAT (lino gris clair légèrement brillant, lignes de marquage discrètes).
+- Point A (x 67 %, y 54 %) : sol nu, plat et bien lisible, une créature y posera les pieds. Rien de haut dans un rayon de 12 % de la largeur autour.
+- Point B (x 31 %, y 97 %) : sol plat et nu, une grande créature vue de dos y sera au premier plan. Rien de haut autour.
+- ZONE CALME en HAUT À GAUCHE (de 0 à 50 % de la largeur, de 0 à 45 % de la hauteur) : peu de détails et peu de contraste.
+- ZONE CALME en BAS À DROITE (de 50 à 100 % de la largeur, de 55 à 100 % de la hauteur) : sol simple, presque sans objet, valeurs moyennes.
+- Les deux coins du bas restent du SOL nu. Les 9 % de gauche et de droite ne contiennent rien d'important.
+
+LUMIÈRE : éclairage intérieur doux et uniforme de néons, reflets légers sur le sol, ambiance propre et calme.
+
+RENDU (ADN visuel Kanto 2026, identique à @style) : illustration 2D peinte numériquement, RPG Pokémon moderne « HD-2D peint », formes simples, lisibles et arrondies, grandes masses douces (jamais en petits points ni en pixels), aucun trait noir, couleurs riches sans être fluo. Netteté partout (aucun flou de profondeur, pas de vignettage). Le sol recule nettement vers l'horizon.
+
+INTERDITS : Pokémon, animal, oiseau, personnage, silhouette, texte, lettres, chiffres, panneau lisible, logo, signature, filigrane, cadre, interface, véhicule, pixel art, flou, vignettage, écran lisible, fenêtre sur l'extérieur.
