@@ -725,6 +725,11 @@ func _place_mouth(kit: Object, decals: Node2D, column: int = OLI_MOUTH_COLUMN,
 	var keep := clampf(right * TILE - left, TILE, size.x)
 	sprite.region_enabled = true
 	sprite.region_rect = Rect2(0.0, 0.0, keep, size.y)
+	# La découpe vit sur un enfant d'instance : sans « enfants modifiables », elle n'était pas
+	# enregistrée et la roche couvrait la case praticable devant la bouche (signalé par Kevin
+	# sur S24 le 2026-12-08, Irisia).
+	if mouth.owner != null:
+		mouth.owner.set_editable_instance(mouth, true)
 	# Pierre grise de la bouche réchauffée vers le beige de la paroi de la série 12 [D].
 	mouth.modulate = OLI_MOUTH_TINT
 
