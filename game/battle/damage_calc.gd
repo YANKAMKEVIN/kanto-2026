@@ -13,6 +13,10 @@ extends RefCounted
 ## Défense ; spéciale : Attaque Spéciale / Défense Spéciale. Un critique ignore les baisses
 ## de l'attaquant et les hausses du défenseur. Un attaquant brûlé inflige moitié moins de dégâts
 ## physiques (jalon 11, après l'efficacité, au moins 1).
+## Météo (attaques de Johto, lot 1, [WeatherRules]) : [param weather] multiplie les dégâts Eau et
+## Feu juste après la base (avant le critique, arrondi vers le bas), la Défense Spéciale des
+## Pokémon Roche dans le sable, la puissance de Lance-Soleil hors du soleil, et peut imposer la
+## précision (Fatal-Foudre). &"" : temps clair, rien ne change.
 
 ## Puissance de l'attaque qu'un Pokémon confus s'inflige (jalon 11, dossier 14 §3.2).
 const CONFUSION_POWER: int = 40
@@ -22,23 +26,27 @@ const CONFUSION_POWER: int = 40
 
 ## Résultat d'une capacité offensive de [param attacker] sur [param defender].
 static func compute(attacker: Battler, defender: Battler, move: MoveData, chart: TypeChart,
-		rng: GameRng, check_accuracy: bool = true) -> DamageResult:
+		rng: GameRng, check_accuracy: bool = true, weather: StringName = &"") -> DamageResult:
 	var result := DamageResult.new()
 	var attack_type := &"" if move.typeless else move.type
 	result.effectiveness = chart.multiplier(attack_type, defender.types)
 	if result.effectiveness == 0.0:
 		result.hit = true
 		return result
-	if check_accuracy and not accuracy_check(attacker, defender, move, rng):
+	if check_accuracy and not accuracy_check(attacker, defender, move, rng, weather):
 		return result
 	result.hit = true
 	result.critical = rng.chance(1, crit_denominator(attacker, move))
 	var physical := move.category == MoveData.Category.PHYSICAL
 	var attack := attacker.effective_stat(&"atk" if physical else &"spa", result.critical)
-	var defense := defender.effective_stat(&"def" if physical else &"spd", false,
-		result.critical)
+	var defense_stat := &"def" if physical else &"spd"
+	var defense := floori(defender.effective_stat(defense_stat, false, result.critical)
+		* WeatherRules.defense_multiplier(weather, defender.types, defense_stat))
 	var level := attacker.pokemon.level
-	var damage := (2 * level / 5 + 2) * move.power * attack / maxi(defense, 1) / 50 + 2
+	var power := maxi(floori(move.power * WeatherRules.power_multiplier(move, weather)), 1)
+	var damage := (2 * level / 5 + 2) * power * attack / maxi(defense, 1) / 50 + 2
+	if not move.typeless:
+		damage = floori(damage * WeatherRules.damage_multiplier(weather, move.type))
 	if result.critical:
 		damage = damage * 3 / 2
 	damage = damage * rng.range_int(85, 100) / 100
@@ -71,13 +79,15 @@ static func confusion_damage(battler: Battler, rng: GameRng) -> int:
 	return maxi(damage, 1)
 
 
-## Vrai si la capacité touche : toujours si [member MoveData.accuracy] vaut 0 (aucun
-## tirage), sinon roll(100) ≤ précision × multiplicateur (précision du lanceur − esquive de
-## la cible).
+## Vrai si la capacité touche : toujours si sa précision vaut 0 (aucun tirage), sinon
+## roll(100) ≤ précision × multiplicateur (précision du lanceur − esquive de la cible). La
+## précision est [member MoveData.accuracy], ou celle que la météo [param weather] impose
+## ([method WeatherRules.accuracy]).
 static func accuracy_check(attacker: Battler, defender: Battler, move: MoveData,
-		rng: GameRng) -> bool:
-	if move.never_misses():
+		rng: GameRng, weather: StringName = &"") -> bool:
+	var accuracy := WeatherRules.accuracy(move, weather)
+	if accuracy == 0:
 		return true
 	var net := attacker.get_stage(&"acc") - defender.get_stage(&"eva")
-	var threshold := floori(move.accuracy * Battler.accuracy_multiplier(net))
+	var threshold := floori(accuracy * Battler.accuracy_multiplier(net))
 	return rng.roll(100) <= threshold

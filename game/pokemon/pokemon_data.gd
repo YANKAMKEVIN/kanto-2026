@@ -68,7 +68,7 @@ const _EFFECT_KEYS: Dictionary[MoveEffect.Kind, Array] = {
 	MoveEffect.Kind.DISABLE: ["kind", "turns"],
 	MoveEffect.Kind.REST: ["kind"],
 	MoveEffect.Kind.SELF_KO: ["kind"],
-	MoveEffect.Kind.CHARGE: ["kind", "texts", "invulnerable", "stat_up"],
+	MoveEffect.Kind.CHARGE: ["kind", "texts", "invulnerable", "stat_up", "instant_in"],
 	MoveEffect.Kind.TELEPORT: ["kind"],
 	MoveEffect.Kind.COINS: ["kind", "per_level"],
 	MoveEffect.Kind.REQUIRES_SLEEP: ["kind"],
@@ -76,7 +76,7 @@ const _EFFECT_KEYS: Dictionary[MoveEffect.Kind, Array] = {
 	MoveEffect.Kind.RECOIL_DAMAGE: ["kind", "fraction"],
 	MoveEffect.Kind.RECHARGE: ["kind"],
 	MoveEffect.Kind.OHKO: ["kind"],
-	MoveEffect.Kind.HEAL: ["kind", "fraction"],
+	MoveEffect.Kind.HEAL: ["kind", "fraction", "weather"],
 	MoveEffect.Kind.SCREEN: ["kind", "screen"],
 	MoveEffect.Kind.HAZE: ["kind"],
 	MoveEffect.Kind.CRASH: ["kind", "amount"],
@@ -90,7 +90,7 @@ const _EFFECT_KEYS: Dictionary[MoveEffect.Kind, Array] = {
 ## « amount » : obligatoire pour FIXED_DAMAGE « value » seulement ([method _parse_effect]) ;
 ## « invulnerable » : CHARGE seulement (jalon 14).
 const _EFFECT_OPTIONAL: Array[String] = ["chance", "immune_types", "amount", "invulnerable",
-	"stat_up", "toxic"]
+	"stat_up", "toxic", "instant_in", "weather"]
 ## Bornes des nombres de tours de TRAP et DISABLE, et des dégâts de FIXED_DAMAGE « value ».
 const _EFFECT_MAX_TURNS: int = 8
 const _FIXED_VALUE_MAX: int = 999
@@ -636,6 +636,12 @@ func _parse_effect(value: Variant, where: String) -> MoveEffect:
 			", ".join(PackedStringArray(MoveEffect.KIND_NAMES.keys()))])
 	var effect := MoveEffect.new()
 	effect.kind = MoveEffect.KIND_NAMES[entry["kind"]]
+	# Attaques de Johto : sortes lues par [JohtoEffectParser].
+	if JohtoEffectParser.handles(effect.kind):
+		var errors := JohtoEffectParser.parse(entry, effect, where)
+		for error: String in errors:
+			_fail(error)
+		return effect if errors.is_empty() else null
 	var allowed: Array[String] = []
 	allowed.assign(_EFFECT_KEYS[effect.kind])
 	var required: Array[String] = allowed.duplicate()
@@ -646,6 +652,12 @@ func _parse_effect(value: Variant, where: String) -> MoveEffect:
 			MoveEffect.Kind.REST, MoveEffect.Kind.SELF_KO]:
 		return effect if _read_effect_j12(entry, effect, where) and ok else null
 	# Jalon 19 : seule RECOIL_DAMAGE a une valeur (« fraction », lue comme celle du drain).
+	# Attaques de Johto, lot 1 : soin selon la météo (Synthèse, Aurore, Rayon Lune).
+	if effect.kind == MoveEffect.Kind.HEAL and entry.has("weather"):
+		if not entry["weather"] is bool:
+			ok = _fail("%s : « weather » vaut true ou false" % where)
+		else:
+			effect.weather_heal = entry["weather"]
 	if effect.kind in [MoveEffect.Kind.REQUIRES_SLEEP, MoveEffect.Kind.FORCE_SWITCH,
 			MoveEffect.Kind.RECOIL_DAMAGE, MoveEffect.Kind.RECHARGE, MoveEffect.Kind.OHKO,
 			MoveEffect.Kind.HEAL, MoveEffect.Kind.HAZE, MoveEffect.Kind.RAGE,
@@ -772,6 +784,12 @@ func _parse_charge(entry: Dictionary, effect: MoveEffect, where: String) -> Move
 			return _null_fail("%s : « stat_up » vaut %s" % [where,
 				", ".join(PackedStringArray(MoveEffect.STAGE_STATS))])
 		effect.stat_up = StringName(stat)
+	if entry.has("instant_in"):
+		var weather: Variant = entry["instant_in"]
+		if not weather is String or not WeatherRules.is_known(StringName(weather)):
+			return _null_fail("%s : « instant_in » vaut %s" % [where,
+				", ".join(PackedStringArray(WeatherRules.WEATHERS))])
+		effect.instant_in = StringName(weather)
 	return effect
 
 

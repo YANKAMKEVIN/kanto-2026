@@ -57,7 +57,9 @@ extends RefCounted
 ## du Sac le demande à [method line_for]).
 ## Passe systèmes 2 : OHKO → « ohko » (K.O. en un coup) ; HEALED → « heal » ; SCREEN_STARTED /
 ## SCREEN_ENDED → « screen_started_<camp> » / « screen_ended_<camp> » ({move} : le mur) ;
-## STATS_RESET → « haze ».
+## STATS_RESET → « haze ». Attaques de Johto, lot 1 : WEATHER_STARTED, WEATHER_CONTINUES,
+## WEATHER_ENDED, WEATHER_DAMAGED → « weather_started_<météo> », « weather_continues_<météo> »,
+## « weather_ended_<météo> », « weather_damaged_<météo> » ([member BattleEvent.weather]).
 ## Jalon 19 : RECHARGING → « recharging » (Ultralaser) ; SCARED_AWAY → « scared_away »
 ## (Hurlement, combat sauvage) ; FORCED_OUT → « forced_out » (Hurlement contre un Dresseur, puis
 ## « sent_out_player » ou « sent_out_foe » du remplaçant).
@@ -182,6 +184,11 @@ const TEMPLATE_IDS: Array[StringName] = [
 	&"safari_fled", &"safari_left", &"safari_no_balls",
 	&"safari_action_ball", &"safari_action_bait", &"safari_action_rock", &"safari_action_run",
 	&"switch_reason_egg", # Chapitre Johto (JOH0)
+	# Attaques de Johto, lot 1 : météo (WEATHER_*, « <événement>_<météo> »).
+	&"weather_started_rain", &"weather_started_sun", &"weather_started_sandstorm",
+	&"weather_continues_rain", &"weather_continues_sun", &"weather_continues_sandstorm",
+	&"weather_ended_rain", &"weather_ended_sun", &"weather_ended_sandstorm",
+	&"weather_damaged_sandstorm",
 ]
 ## Entre deux gains de statistiques du bilan (« PV +2 · Attaque +1 »).
 const SUMMARY_SEPARATOR: String = " · "
@@ -201,6 +208,14 @@ const _STATUS_PREFIXES: Dictionary[BattleEvent.Kind, String] = {
 	BattleEvent.Kind.STATUS_CURED: "status_cured",
 	BattleEvent.Kind.STATUS_PREVENTED: "status_prevented",
 	BattleEvent.Kind.STATUS_ENDED: "status_ended",
+}
+## Attaques de Johto, lot 1 : début du modèle de chaque événement de météo (suivi de
+## « _<météo> », [member BattleEvent.weather]).
+const _WEATHER_PREFIXES: Dictionary[BattleEvent.Kind, String] = {
+	BattleEvent.Kind.WEATHER_STARTED: "weather_started",
+	BattleEvent.Kind.WEATHER_CONTINUES: "weather_continues",
+	BattleEvent.Kind.WEATHER_ENDED: "weather_ended",
+	BattleEvent.Kind.WEATHER_DAMAGED: "weather_damaged",
 }
 ## J23 : modèle de chaque événement de la rencontre Safari.
 const _SAFARI_TEMPLATES: Dictionary[BattleEvent.Kind, StringName] = {
@@ -498,6 +513,11 @@ func lines(event: BattleEvent, data: PokemonData, trainer: TrainerData = null) \
 				"foe" if event.side == BattleEvent.SideId.FOE else "player"]), event, data))
 		BattleEvent.Kind.STATS_RESET:
 			result.append(_fill(&"haze", event, data))
+		BattleEvent.Kind.WEATHER_STARTED, BattleEvent.Kind.WEATHER_CONTINUES, \
+				BattleEvent.Kind.WEATHER_ENDED, BattleEvent.Kind.WEATHER_DAMAGED:
+			var weather_id := StringName("%s_%s" % [_WEATHER_PREFIXES[event.kind], event.weather])
+			if _texts.has(weather_id):
+				result.append(_fill(weather_id, event, data))
 		BattleEvent.Kind.STATUS_INFLICTED, BattleEvent.Kind.STATUS_UNCHANGED, \
 				BattleEvent.Kind.STATUS_DAMAGED, BattleEvent.Kind.STATUS_CURED, \
 				BattleEvent.Kind.STATUS_PREVENTED, BattleEvent.Kind.STATUS_ENDED:

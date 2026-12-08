@@ -33,6 +33,10 @@ extends RefCounted
 ## « switch » du Dresseur), [method choose] demande d'abord à [AiSwitchRule] s'il faut changer ;
 ## oui → [code]BattleAction.switch_to(place)[/code], au plus une fois par combat (une IA par
 ## combat). Aucun tirage : sans « switch », mêmes choix et mêmes tirages qu'avant.
+##
+## [b]Terrain[/b] (attaques de Johto, [BattleField]) : [param field] de [method choose] (null :
+## temps clair) ; la météo pèse sur la note des attaques (Eau, Feu, précision imposée) et une
+## capacité de météo n'est jamais utile si cette météo est déjà là.
 
 const RANDOM: StringName = &"random"
 const SMART: StringName = &"smart"
@@ -81,7 +85,7 @@ static func is_known(ai_kind: StringName) -> bool:
 ## Action du camp [param own] contre [param foe]. [param data] : capacités et table des types
 ## (null : comportement « random », quel que soit [member kind]).
 func choose(own: BattleSide, foe: BattleSide, rng: GameRng,
-		data: PokemonData = null) -> BattleAction:
+		data: PokemonData = null, field: BattleField = null) -> BattleAction:
 	if can_switch and not _switched and data != null and foe != null and foe.active != null:
 		var index := AiSwitchRule.pick(own, foe.active, data.get_type_chart(), data)
 		if index != AiSwitchRule.STAY:
@@ -92,7 +96,7 @@ func choose(own: BattleSide, foe: BattleSide, rng: GameRng,
 		return BattleAction.move(BattleAction.STRUGGLE)
 	if kind != SMART or data == null or foe == null or foe.active == null:
 		return BattleAction.move(usable[rng.pick_index(usable.size())])
-	var index := _choose_smart(own.active, foe.active, usable, rng, data)
+	var index := _choose_smart(own.active, foe.active, usable, rng, data, field)
 	var move := data.get_move(own.active.pokemon.moves[index].move_id)
 	if move != null and not move.is_damaging():
 		var uses := _uses_of(own.active.pokemon)
@@ -120,18 +124,24 @@ func times_used(pokemon: Pokemon, move_id: StringName) -> int:
 ## Une capacité « charge puis frappe » (jalon 14) vaut × [constant CHARGE_FACTOR] ; Téléport
 ## n'a aucun effet utile ici : 0 (jamais choisi en combat de Dresseur).
 static func score_move(move: MoveData, own: Battler, foe: Battler, chart: TypeChart,
-		times_used: int) -> float:
+		times_used: int, field: BattleField = null) -> float:
 	if move == null:
 		return 0.0
-	var accuracy := 1.0 if move.never_misses() else move.accuracy / 100.0
+	var weather := field.weather if field != null else &""
+	var raw_accuracy := WeatherRules.accuracy(move, weather)
+	var accuracy := 1.0 if raw_accuracy == 0 else raw_accuracy / 100.0
 	if move.is_damaging():
 		if not damaging_is_sensible(move, own, foe):
 			return 0.0
 		var effectiveness := effectiveness_of(move, foe, chart)
 		var stab := STAB if not move.typeless and own.types.has(move.type) else 1.0
-		var charge := CHARGE_FACTOR if move.charge_effect() != null else 1.0
-		return move.power * stab * effectiveness * accuracy * charge
-	if is_low(own) or times_used >= STATUS_MAX_USES or not status_has_effect(move, own, foe):
+		var charge := CHARGE_FACTOR if move.charge_effect() != null \
+			and not WeatherRules.skips_charge(move, weather) else 1.0
+		var sky := 1.0 if move.typeless else WeatherRules.damage_multiplier(weather, move.type) \
+			* WeatherRules.power_multiplier(move, weather)
+		return move.power * stab * effectiveness * accuracy * charge * sky
+	if is_low(own) or times_used >= STATUS_MAX_USES \
+			or not status_has_effect(move, own, foe, field):
 		return 0.0
 	if move.effect_of(MoveEffect.Kind.OHKO) != null:
 		# K.O. en un coup : immunité de type, précision selon les niveaux ([OhkoRules]).
@@ -169,7 +179,8 @@ static func is_low(battler: Battler) -> bool:
 ## Vrai si au moins un effet de la capacité de statut [param move] peut encore changer quelque
 ## chose (un niveau pas au bout dans le bon sens, une graine qui prendrait, un statut durable
 ## qui prendrait : [method StatusRules.can_inflict]).
-static func status_has_effect(move: MoveData, own: Battler, foe: Battler) -> bool:
+static func status_has_effect(move: MoveData, own: Battler, foe: Battler,
+		field: BattleField = null) -> bool:
 	for effect: MoveEffect in move.effects:
 		match effect.kind:
 			MoveEffect.Kind.STAT_STAGE:
@@ -227,18 +238,22 @@ static func status_has_effect(move: MoveData, own: Battler, foe: Battler) -> boo
 				# Jalon 30 : Mimique seulement si la cible a déjà lancé une capacité copiable [D].
 				if foe.last_move_id != &"" and foe.last_move_id != Battle.MIRROR_MOVE_ID:
 					return true
+			MoveEffect.Kind.WEATHER:
+				# Johto, lot 1 : jamais la météo déjà en cours (elle échouerait).
+				if field == null or not field.has_weather(effect.weather):
+					return true
 	return false
 
 
 func _choose_smart(own: Battler, foe: Battler, usable: Array[int], rng: GameRng,
-		data: PokemonData) -> int:
+		data: PokemonData, field: BattleField = null) -> int:
 	var chart := data.get_type_chart()
 	var scores: Array[float] = []
 	var super_effective := false
 	for index: int in usable:
 		var move := data.get_move(own.pokemon.moves[index].move_id)
 		var score := score_move(move, own, foe, chart,
-			times_used(own.pokemon, move.id) if move != null else 0)
+			times_used(own.pokemon, move.id) if move != null else 0, field)
 		scores.append(score)
 		if score > 0.0 and move.is_damaging() and effectiveness_of(move, foe, chart) > 1.0:
 			super_effective = true

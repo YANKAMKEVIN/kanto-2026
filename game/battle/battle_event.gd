@@ -173,6 +173,12 @@ extends RefCounted
 ## Jalon 27 (Pied Sauté, Pied Voltige) :
 ## - CRASHED : le lanceur s'écrase après un raté, une esquive ou une immunité ([member move_id],
 ##   [member amount] PV perdus, [member hp], [member max_hp]) ; joué comme un contrecoup.
+## Attaques de Johto, lot 1 (météo, [WeatherRules]) ; [member weather] = la météo concernée :
+## - WEATHER_STARTED : la capacité du lanceur installe la météo ;
+## - WEATHER_CONTINUES : fin de tour, la météo dure encore (camp PLAYER, sans Pokémon visé) ;
+## - WEATHER_ENDED : fin de tour, la météo s'arrête (camp PLAYER) ;
+## - WEATHER_DAMAGED : fin de tour, la tempête de sable blesse le Pokémon ([member amount],
+##   [member hp]) ; un K.O. suit le chemin habituel.
 ## Tous les autres événements sur un Pokémon portent dans [member status] son statut au moment
 ## de l'événement (SENT_OUT : la carte de PV l'affiche dès l'entrée ; FAINTED : toujours vide,
 ## le K.O. efface le statut).
@@ -202,6 +208,7 @@ enum Kind {
 	SAFARI_BALL_THROWN, BAIT_THROWN, ROCK_THROWN, SAFARI_EATING, SAFARI_ANGRY, SAFARI_FLED,
 	SAFARI_LEFT, SAFARI_NO_BALLS,
 	CRASHED,
+	WEATHER_STARTED, WEATHER_CONTINUES, WEATHER_ENDED, WEATHER_DAMAGED,
 }
 enum SideId { PLAYER, FOE }
 
@@ -256,6 +263,8 @@ var on_field: bool = false
 ## Jalon 21 (`jalon-21.md` §2.5) : SENT_OUT du sauvage d'une intro « révélation », posé par le
 ## [BattleDirector] : « C'est un {pokemon} ! » remplace le texte d'apparition. Jamais masqué.
 var revealed: bool = false
+## WEATHER_* (attaques de Johto, lot 1) : la météo ([constant WeatherRules.WEATHERS]).
+var weather: StringName = &""
 
 
 func _init(event_kind: Kind = Kind.BATTLE_STARTED, event_side: SideId = SideId.PLAYER) -> void:
@@ -275,5 +284,5 @@ func to_dict() -> Dictionary:
 		"exp_points_to": exp_points_to, "exp_points_need": exp_points_need,
 		"stat_gains": stat_gains, "healed": healed, "healed_hp": healed_hp,
 		"item": item_id, "item_name": item_name, "shake": shake, "status": status,
-		"disguised": disguised,
+		"disguised": disguised, "weather": weather,
 	}

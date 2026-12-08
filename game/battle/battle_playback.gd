@@ -64,6 +64,8 @@ extends RefCounted
 ## message seulement.
 ## Passe systèmes 2 : FLUTE_WOKE (muet) → STATUS_TAG si le Pokémon réveillé est en jeu ;
 ## FLUTE_PLAYED, ALL_WOKE : les messages seulement.
+## Attaques de Johto, lot 1 : WEATHER_DAMAGED → DAMAGE (coup et barre), puis le message ;
+## WEATHER_STARTED, WEATHER_CONTINUES, WEATHER_ENDED : le message seulement.
 ## Les phrases viennent de [BattleText] : rien n'est écrit ici.
 
 
@@ -177,7 +179,8 @@ static func beats(event: BattleEvent, texts: BattleText, data: PokemonData,
 			result.append(BattleBeat.new(BattleBeat.Kind.HP, event))
 			result.append(BattleBeat.new(BattleBeat.Kind.STATUS_TAG, event))
 			result.append_array(messages)
-		BattleEvent.Kind.TRAP_DAMAGED, BattleEvent.Kind.SELF_KO:
+		BattleEvent.Kind.TRAP_DAMAGED, BattleEvent.Kind.SELF_KO, \
+				BattleEvent.Kind.WEATHER_DAMAGED:
 			result.append(BattleBeat.new(BattleBeat.Kind.DAMAGE, event))
 			result.append_array(messages)
 		_:

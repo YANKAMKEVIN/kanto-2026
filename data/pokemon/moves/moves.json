@@ -73,7 +73,7 @@
 	"solar_beam": {
 		"name": "Lance-Soleil", "type": "grass", "category": "special",
 		"power": 120, "accuracy": 100, "pp": 10,
-		"effects": [{ "kind": "charge", "texts": "solar_beam" }],
+		"effects": [{ "kind": "charge", "texts": "solar_beam", "instant_in": "sun" }],
 		"description": "Absorbe la lumière au premier tour, puis projette un rayon puissant au second."
 	},
 	"ember": {
@@ -314,7 +314,8 @@
 	},
 	"thunder": {
 		"name": "Fatal-Foudre", "type": "electric", "category": "special",
-		"power": 110, "accuracy": 70, "pp": 10, "effects": [{ "kind": "status", "status": "paralysis", "chance": 30 }],
+		"power": 110, "accuracy": 70, "pp": 10, "effects": [{ "kind": "status", "status": "paralysis", "chance": 30 },
+			{ "kind": "weather_accuracy", "rain": 0, "sun": 50 }],
 		"description": "Une foudre violente s'abat sur la cible. Peut la paralyser."
 	},
 	"rock_throw": {
