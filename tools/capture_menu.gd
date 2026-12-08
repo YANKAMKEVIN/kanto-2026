@@ -29,6 +29,7 @@ extends SceneTree
 ##   map                  Bourg Palette (portrait du joueur, panneau sans section : rien de trouvé)
 ##   map_panel            Route 1, Pokédex pas visible : objets trouvés seulement
 ##   map_dex              Route 1, Pokédex visible : Pokémon observés et objets trouvés
+##   map_johto            page Johto (illustration peinte), toutes les zones de Johto découvertes
 ## Dresseur (T24, avec --only=trainer,trainer_dex,trainer_empty) : vraies vues de TrainerSummary
 ##   trainer              la vraie partie de Kevin (fixture v1), Pokédex pas visible : ni vus ni capturés
 ##   trainer_dex          idem, Pokédex activé : « vus » et « capturés » (liens)
@@ -176,6 +177,8 @@ func _begin(scenario: String) -> void:
 			_dex_scenario(scenario)
 		"map", "map_panel", "map_dex", "map_route_2":
 			_map_scenario(scenario)
+		"map_johto":
+			_map_johto_scenario()
 		"trainer", "trainer_dex", "trainer_empty", "trainer_badge", "trainer_badge_detail", "trainer_badge_moment", "trainer_costume", "trainer_costume_boulder", "trainer_costume_cascade", "trainer_costume_thunder", "trainer_costume_rainbow", "trainer_costume_soul", "trainer_costume_marsh", "trainer_costume_volcano", "trainer_costume_earth":
 			_trainer_scenario(scenario)
 		"shop_buy", "shop_sell", "shop_no_money", "shop_confirm":
@@ -473,6 +476,25 @@ func _map_scenario(scenario: String) -> void:
 	_menu.show_map(MapJournal.view(state, zones, illustration, zone))
 	_menu.show_map_zone(MapJournal.panel(zone, state, data, zones, items,
 		scenario == "map_dex" or scenario == "map_route_2"))
+	state.free()
+
+
+## Page Johto de la Carte : toutes les zones de Johto découvertes, le joueur au Bois aux Chênes.
+func _map_johto_scenario() -> void:
+	var state: Node = (load("res://game/autoload/game_state.gd") as GDScript).new()
+	state.new_game(7)
+	var zones := ZoneLibrary.new()
+	zones.load_file()
+	var illustration := MapIllustration.new()
+	illustration.load_file("res://assets/ui/map/johto_placeholder_areas.json")
+	for id: StringName in zones.zones_of_region(&"johto"):
+		for map_id: StringName in zones.get_zone(id).maps:
+			state.discover_map(map_id)
+	var forest: Array[StringName] = zones.get_zone(&"ilex_forest").maps
+	state.set_player_location(forest[0], Vector2i.ZERO, Vector2i.DOWN)
+	_menu.open_animated()
+	_menu.show_map(MapJournal.view(state, zones, illustration, &"ilex_forest", &"johto",
+		[&"kanto", &"johto"] as Array[StringName]))
 	state.free()
 
 

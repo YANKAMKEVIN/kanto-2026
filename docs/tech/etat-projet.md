@@ -1,12 +1,13 @@
 # État du projet
 
-Mis à jour : 2026-11-27.
+Mis à jour : 2026-12-08.
 
 > **Ce fichier reste court (quelques Ko).** On y **remplace** ce qui change, on n'empile pas une ligne par tâche : le détail d'une tâche va dans le plan du jalon (`docs/tech/jalon-*.md`) et dans le message de commit.
 > Historique complet jusqu'au 2026-11-05 : [`etat-projet-archive.md`](etat-projet-archive.md) (6,5 Mo, à chercher avec `grep`, pas à lire) et [`etat-projet-historique.md`](etat-projet-historique.md).
 
 ## Où en est le projet
 
+- **Carte de Johto peinte (2026-12-08, demande de Kevin) :** l'image provisoire dessinée par code au JOH0 est remplacée par une illustration peinte dans le style de la carte de Kanto (1777 × 992, rapport de l'image gardé ; Carte et aperçus des zones s'y adaptent). Source et outil : `tools/art/carte_johto/` (`guide_disposition.py` pour la composition, `candidats/v2.png` choisie parmi trois, `poser_carte.py` qui pose l'image et les 36 rectangles de zones). Les noms de fichiers `johto_placeholder*` sont gardés, comme pour Kanto. Aperçus des 36 zones de Johto (bandeau de la Carte) refaits depuis les cartes peintes (`tools/build_zone_previews.gd --all --keep`) : ils dataient des cartes en tuiles ; Tour Radio cadrée sur le hall du 1F [D]. Validée par Kevin sur capture le 2026-12-08, pas encore vue sur téléphone.
 - **Kanto :** jalons fusionnés dans `main` jusqu'au J34 en cours. RC **0.34.1** (Kanto seul, sauvegarde v9) sur la branche `release/0.34`, qui ne passe pas par `main`.
 - **Répliques post-titre (2026-11-21, demande de Kevin) :** Olga, Aldo, Agatha, Peter et le rival ont des textes `_champion` (`data/dialogues/league.json`), joués si `league_champion_defeated` (variantes d'étapes dans `data/cutscenes/league.json`) ; Maman a une réplique de Champion avec soin après la lettre de Johto (`player_house.json`). Textes validés par Kevin, sauf celui de Maman (écrit par Claude). Hôtesse du rez-de-chaussée du grand magasin de Céladopole remontée en (9, 3) : elle paraissait debout sur le comptoir peint (remarque de Kevin sur S24). Pas encore dans une RC.
 - **HUD pêcher/surfer (2026-11-22, demande de Kevin, dans `main`) :** face à une eau pêchable ET surfable, deux boutons ronds (PÊCHER contextuel + SURFER juste au-dessus, même colonne, écart `UiTokens.GAP`, centre à (190, 504) du coin bas-droit [D], miroir gaucher et échelle suivis) ; l'appui long, le point doré et le dialogue `water_choice` sont retirés. À valider au doigt sur S24.
