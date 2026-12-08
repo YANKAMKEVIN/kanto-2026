@@ -208,6 +208,10 @@ var _strike_damage: int = 0
 var _purse: PayDayPurse = PayDayPurse.new()
 ## Terrain du combat : la météo (attaques de Johto, lot 1).
 var _field: BattleField = BattleField.new()
+## Johto, lot 3a : la capacité en cours touche sans tirage de précision (Verrouillage).
+var _sure_hit: bool = false
+## Johto, lot 3a : la capacité en cours frappe un Pokémon qui s'en va (Poursuite).
+var _pursuing: bool = false
 
 
 ## [param rules] : les règles du combat ([BattleRules]) ; null = comportement du 4B (combat
@@ -450,8 +454,16 @@ func submit(action: BattleAction) -> Array[BattleEvent]:
 		return events
 	var foe_action := _foe_action()
 	if foe_action.kind == BattleAction.Kind.SWITCH:
-		_foe_switch(foe_action.target, events)
-		_execute(_player, action, events)
+		# Poursuite (Johto, lot 3a) : elle frappe le Pokémon rappelé avant qu'il parte.
+		if _is_pursuit(_player, action):
+			_pursue(_player, action, events)
+			if _state == State.OVER:
+				return events
+			if not _foe.active.pokemon.is_fainted():
+				_foe_switch(foe_action.target, events)
+		else:
+			_foe_switch(foe_action.target, events)
+			_execute(_player, action, events)
 		if _state == State.OVER:
 			return events
 		_end_turn(events)
@@ -554,9 +566,21 @@ func _use_heal(action: BattleAction, events: Array[BattleEvent]) -> void:
 ## Changement volontaire (joué avant les capacités) : WITHDRAWN, SENT_OUT du Pokémon
 ## [param party_index], puis l'adversaire joue son tour contre lui.
 func _switch(party_index: int, events: Array[BattleEvent]) -> void:
+	# Poursuite (Johto, lot 3a) : un adversaire qui la connaît choisit avant le changement ; s'il
+	# la lance, elle frappe le sortant (puissance doublée) et prend son tour.
+	var foe_action := _foe_action() if _knows_pursuit(_foe) else null
+	if foe_action != null and _is_pursuit(_foe, foe_action):
+		_pursue(_foe, foe_action, events)
+		if _state == State.OVER:
+			return
+		if not _player.active.pokemon.is_fainted():
+			events.append(_event(BattleEvent.Kind.WITHDRAWN, _player))
+			_send_out(_player, events, _player.party.get_at(party_index))
+		_end_turn(events)
+		return
 	events.append(_event(BattleEvent.Kind.WITHDRAWN, _player))
 	_send_out(_player, events, _player.party.get_at(party_index))
-	_foe_turn_alone(events)
+	_foe_turn_alone(events, foe_action)
 
 
 ## Objet de combat de [param action] (jalon 20 : [method ItemData.has_battle_use]), ou null (une
@@ -636,10 +660,10 @@ func _is_legal_heal(action: BattleAction) -> bool:
 		and ItemUse.check_target(item, pokemon, item_context()) == ItemUse.Check.OK
 
 
-## Tour où seul l'adversaire agit (fuite ratée, Pokémon libéré, soin) : son IA choisit, il joue,
-## puis la fin de tour.
-func _foe_turn_alone(events: Array[BattleEvent]) -> void:
-	var foe_action := _foe_action()
+## Tour où seul l'adversaire agit (fuite ratée, Pokémon libéré, soin) : son IA choisit (sauf
+## [param chosen], action déjà choisie), il joue, puis la fin de tour.
+func _foe_turn_alone(events: Array[BattleEvent], chosen: BattleAction = null) -> void:
+	var foe_action := chosen if chosen != null else _foe_action()
 	if _foe.active.pokemon.is_fainted():
 		return
 	if foe_action.kind == BattleAction.Kind.SWITCH:
@@ -726,6 +750,9 @@ func _end_turn(events: Array[BattleEvent]) -> void:
 	_player.active.enduring = false
 	_foe.active.enduring = false
 	_weather_tick(events)
+	if _state == State.OVER:
+		return
+	_future_hits(events)
 	if _state == State.OVER:
 		return
 	for side: BattleSide in [_player, _foe]:
@@ -861,18 +888,20 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 		return
 	if _blocked_by_disable(side, action, events):
 		user.clear_rampage()
+		user.clear_rollout()
 		return
 	# Patience : s'endormir ou geler la rompt, même si le Pokémon se réveille ou dégèle ici.
 	var status_before := user.pokemon.status
 	var bide_frozen := user.is_biding() and (user.pokemon.status == StatusRules.SLEEP
 		or user.pokemon.status == StatusRules.FREEZE)
-	var can_act := _can_act(side, events)
+	var can_act := _can_act(side, events, move.effect_of(MoveEffect.Kind.SLEEP_ONLY) != null)
 	var charge_broken := user.is_charging() and ChargeRules.breaks_charge(status_before, can_act)
 	if not can_act or bide_frozen or charge_broken:
 		_break_bide(side, events)
 		_break_charge(side, events)
-		# Mania interrompue (jalon 30) : elle s'arrête, sans confusion [D].
+		# Mania interrompue (jalon 30) : elle s'arrête, sans confusion [D]. Roulade aussi.
 		user.clear_rampage()
+		user.clear_rollout()
 		return
 	if user.is_biding():
 		_continue_bide(side, target_side, events)
@@ -880,19 +909,22 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 	var released := _release_charge(side, events)
 	# Mania (jalon 30) : les tours imposés ne dépensent pas de PP.
 	var rampaging := user.is_rampaging()
+	# Roulade (Johto, lot 3a) : seul le premier tour dépense un PP.
+	var rolling := user.is_rolling()
 	var used := _event(BattleEvent.Kind.MOVE_USED, side)
 	used.move_id = move_id
 	if action.move_index == BattleAction.STRUGGLE:
 		used.pp = -1
 	else:
 		var slot := user.pokemon.moves[action.move_index]
-		if not released and not rampaging:
+		if not released and not rampaging and not rolling:
 			slot.use()
 		used.pp = slot.pp
 	events.append(used)
 	user.last_move_slot = action.move_index
 	# Riposte (jalon 27) : seule la capacité adverse la plus récente peut être ripostée.
 	target.counter_damage = 0
+	target.mirror_damage = 0
 	# Jalon 24 (T13) : Métronome lance une capacité tirée au hasard, comme si le Pokémon la
 	# connaissait (les PP de Métronome sont dépensés, pas ceux de la capacité tirée).
 	if move.effect_of(MoveEffect.Kind.METRONOME) != null:
@@ -918,29 +950,46 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 	# Ténacité (Johto, lot 2) : la série de Ténacité s'arrête dès qu'il lance autre chose.
 	if move.effect_of(MoveEffect.Kind.ENDURE) == null:
 		user.endure_chain = 0
+	# Ronflement (Johto, lot 3a) : seulement endormi ; éveillé, il échoue (PP dépensé).
+	if move.effect_of(MoveEffect.Kind.SLEEP_ONLY) != null \
+			and user.pokemon.status != StatusRules.SLEEP:
+		_append_failed(side, move_id, events)
+		return
+	# Verrouillage (Johto, lot 3a) : la capacité qui suit touche la cible visée, une seule fois.
+	_sure_hit = user.lock_on_target != null and user.lock_on_target == target
+	user.lock_on_target = null
 	_advance_rampage(side, action, move, rampaging)
 	if not released and _start_charge(side, action, move, events):
 		return
 	if _dodged(target_side, move, events):
+		user.clear_rollout()
 		_crash(move, side, events)
 		_self_ko(move, side, target_side, events)
 		return
 	if _misses_awake_target(move, side, target_side, events):
 		return
+	# Prescience (Johto, lot 3a) : rien maintenant, la vision frappe deux tours plus tard.
+	if move.effect_of(MoveEffect.Kind.DELAYED_HIT) != null:
+		_foresee(move, side, target_side, events)
+		return
 	# Clonage (Johto, lot 2) : relevé avant le coup (un clone brisé protège encore de ses effets).
 	var shielded := target.has_substitute()
 	if move.is_damaging():
-		if not _strike(side, target_side, move, events):
+		var struck := _strike(side, target_side, _powered(move, side), events)
+		_roll_on(user, move, struck)
+		if not struck:
 			_crash(move, side, events)
 			_self_ko(move, side, target_side, events)
 			return
-	elif move.effect_of(MoveEffect.Kind.COUNTER) != null:
+	elif move.effect_of(MoveEffect.Kind.COUNTER) != null \
+			or move.effect_of(MoveEffect.Kind.MIRROR_COAT) != null:
 		if not _counter(move, side, target_side, events):
 			return
 	elif move.effect_of(MoveEffect.Kind.OHKO) != null:
 		if not _ohko_lands(side, target_side, move, events):
 			return
-	elif not DamageCalc.accuracy_check(user, target, move, _rng, _field.weather):
+	elif not _sure_hit and not DamageCalc.accuracy_check(user, target, move, _rng,
+			_field.weather):
 		_append_missed(side, move_id, events)
 		_self_ko(move, side, target_side, events)
 		return
@@ -965,7 +1014,8 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 ## totale, sommeil, gel → STATUS_PREVENTED), apeurement (FLINCHED), confusion (CONFUSION_ENDED
 ## et il agit ; sinon CONFUSION_CHECK puis 33 % de se frapper : HURT_ITSELF). Faux : rien
 ## n'est lancé, aucun PP dépensé. Un Pokémon endormi ne sort pas de sa confusion.
-func _can_act(side: BattleSide, events: Array[BattleEvent]) -> bool:
+## [param sleep_ok] (Ronflement, Johto lot 3a) : le sommeil ne l'empêche pas d'agir.
+func _can_act(side: BattleSide, events: Array[BattleEvent], sleep_ok: bool = false) -> bool:
 	var battler := side.active
 	var pokemon := battler.pokemon
 	var status := pokemon.status
@@ -974,7 +1024,7 @@ func _can_act(side: BattleSide, events: Array[BattleEvent]) -> bool:
 		var ended := _event(BattleEvent.Kind.STATUS_ENDED, side)
 		ended.status = status
 		events.append(ended)
-	elif StatusRules.prevents_action(act):
+	elif StatusRules.prevents_action(act) and not (sleep_ok and act == StatusRules.Act.ASLEEP):
 		var prevented := _event(BattleEvent.Kind.STATUS_PREVENTED, side)
 		prevented.status = status
 		events.append(prevented)
@@ -1051,6 +1101,9 @@ func _record_hit(target_side: BattleSide, amount: int, move: MoveData,
 	if target.is_biding():
 		target.bide_stock += amount
 	target.counter_damage = amount if _counterable(move) else 0
+	# Voile Miroir (Johto, lot 3a) : tout coup spécial adverse se renvoie.
+	target.mirror_damage = amount if move != null and move.category == MoveData.Category.SPECIAL \
+		else 0
 	_build_rage(target_side, amount, events)
 
 
@@ -1088,10 +1141,17 @@ func _counter(move: MoveData, side: BattleSide, target_side: BattleSide,
 		events: Array[BattleEvent]) -> bool:
 	var user := side.active
 	var target := target_side.active
-	var received := user.counter_damage
-	if received <= 0 or target.pokemon.is_fainted() \
-			or not DamageCalc.accuracy_check(user, target, move, _rng, _field.weather):
+	var mirror := move.effect_of(MoveEffect.Kind.MIRROR_COAT) != null
+	var received := user.mirror_damage if mirror else user.counter_damage
+	if received <= 0 or target.pokemon.is_fainted() or (not _sure_hit
+			and not DamageCalc.accuracy_check(user, target, move, _rng, _field.weather)):
 		_append_missed(side, move.id, events)
+		return false
+	# Voile Miroir (Johto, lot 3a) : typé Psy, sans effet sur un Pokémon Ténèbres.
+	if mirror and _data.get_type_chart().multiplier(move.type, target.types) == 0.0:
+		var immune := _event(BattleEvent.Kind.NO_EFFECT, target_side)
+		immune.move_id = move.id
+		events.append(immune)
 		return false
 	var damage := _move_damage(target_side, 2 * received, move.id, events)
 	if damage.kind == BattleEvent.Kind.DAMAGE:
@@ -1110,9 +1170,18 @@ func _strike(side: BattleSide, target_side: BattleSide, move: MoveData,
 	var hits := 1
 	var done := 0
 	_strike_damage = 0
+	# Baston (Johto, lot 3a) : un coup par équipier en forme, chacun de sa puissance.
+	var powers: Array[int] = []
+	if move.effect_of(MoveEffect.Kind.BEAT_UP) != null:
+		powers = JohtoMoveRules.beat_up_powers(side.party, _data)
+		if powers.is_empty():
+			_append_failed(side, move.id, events)
+			return false
+		hits = powers.size()
 	while done < hits:
-		var result := DamageCalc.compute(user, target, move, _data.get_type_chart(), _rng,
-			done == 0, _field.weather)
+		var hit_move := move if powers.is_empty() else move.with_power(powers[done])
+		var result := DamageCalc.compute(user, target, hit_move, _data.get_type_chart(), _rng,
+			done == 0 and not _sure_hit, _field.weather)
 		if done == 0:
 			if not result.hit:
 				_append_missed(side, move.id, events)
@@ -1128,6 +1197,9 @@ func _strike(side: BattleSide, target_side: BattleSide, move: MoveData,
 		# Protection, Mur Lumière (passe systèmes 2) : dégâts ÷ 2, sauf coup critique.
 		if not result.critical and target_side.is_screened_from(move):
 			amount = maxi(amount / 2, 1)
+		# Faux-Chage (Johto, lot 3a) : la cible garde au moins 1 PV (un clone encaisse tout).
+		if move.effect_of(MoveEffect.Kind.FALSE_SWIPE) != null and not target.has_substitute():
+			amount = JohtoMoveRules.false_swipe_cap(amount, target.pokemon.hp)
 		var damage := _move_damage(target_side, amount, move.id, events)
 		damage.effectiveness = result.effectiveness
 		damage.critical = result.critical
@@ -1138,7 +1210,7 @@ func _strike(side: BattleSide, target_side: BattleSide, move: MoveData,
 		_thaw_by_fire(move, target_side, events)
 		if target.pokemon.is_fainted():
 			break
-	if hits_effect != null:
+	if hits_effect != null or not powers.is_empty():
 		var multi := _event(BattleEvent.Kind.MULTI_HIT, target_side)
 		multi.move_id = move.id
 		multi.amount = done
@@ -1164,7 +1236,8 @@ func _hit_count(effect: MoveEffect) -> int:
 func _ohko_lands(side: BattleSide, target_side: BattleSide, move: MoveData,
 		events: Array[BattleEvent]) -> bool:
 	var target := target_side.active
-	if not move.typeless and _data.get_type_chart().multiplier(move.type, target.types) == 0.0:
+	if not move.typeless and _data.get_type_chart().multiplier(move.type,
+			target.types_against(move.type)) == 0.0:
 		var immune := _event(BattleEvent.Kind.NO_EFFECT, target_side)
 		immune.move_id = move.id
 		events.append(immune)
@@ -1174,7 +1247,8 @@ func _ohko_lands(side: BattleSide, target_side: BattleSide, move: MoveData,
 	if not OhkoRules.level_allows(user_level, target_level):
 		_append_failed(side, move.id, events)
 		return false
-	if _rng.roll(100) > OhkoRules.accuracy(move.accuracy, user_level, target_level):
+	if not _sure_hit and _rng.roll(100) > OhkoRules.accuracy(move.accuracy, user_level,
+			target_level):
 		_append_missed(side, move.id, events)
 		return false
 	return true
@@ -1307,8 +1381,8 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 			var target := target_side.active
 			if target.pokemon.is_fainted():
 				return
-			if not move.typeless \
-					and _data.get_type_chart().multiplier(move.type, target.types) == 0.0:
+			if not move.typeless and _data.get_type_chart().multiplier(move.type,
+					target.types_against(move.type)) == 0.0:
 				var immune := _event(BattleEvent.Kind.NO_EFFECT, target_side)
 				immune.move_id = move_id
 				events.append(immune)
@@ -1374,6 +1448,20 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 			_make_substitute(move, side, events)
 		MoveEffect.Kind.ENDURE:
 			_endure(move, side, events)
+		MoveEffect.Kind.FREE_BINDING:
+			_free_binding(side, events)
+		MoveEffect.Kind.OMNIBOOST:
+			_omniboost(effect, side, events)
+		MoveEffect.Kind.LOCK_ON:
+			side.active.lock_on_target = target_side.active
+			events.append(_event(BattleEvent.Kind.LOCKED_ON, side))
+		MoveEffect.Kind.FORESIGHT:
+			target_side.active.identified = true
+			events.append(_event(BattleEvent.Kind.IDENTIFIED, target_side))
+		MoveEffect.Kind.LOW_HP_POWER, MoveEffect.Kind.ROLLOUT, MoveEffect.Kind.FALSE_SWIPE, \
+				MoveEffect.Kind.PURSUIT, MoveEffect.Kind.BEAT_UP, MoveEffect.Kind.DELAYED_HIT, \
+				MoveEffect.Kind.SLEEP_ONLY, MoveEffect.Kind.MIRROR_COAT:
+			pass
 
 
 ## Effet [code]confusion[/code] (jalon 11) sur le Pokémon de [param target_side] : comme un
@@ -2021,7 +2109,8 @@ func _ghost_scare(side: BattleSide, events: Array[BattleEvent]) -> void:
 
 ## Capacités que Mimique refuse de copier : liées à un emplacement du lanceur.
 const _MIRROR_EXCLUDED: Array[MoveEffect.Kind] = [MoveEffect.Kind.CHARGE, MoveEffect.Kind.BIDE,
-	MoveEffect.Kind.RAMPAGE, MoveEffect.Kind.RECHARGE, MoveEffect.Kind.MIRROR]
+	MoveEffect.Kind.RAMPAGE, MoveEffect.Kind.RECHARGE, MoveEffect.Kind.MIRROR,
+	MoveEffect.Kind.ROLLOUT]
 
 
 ## Mimique : la capacité copiée (MOVE_USED ajouté), ou null (FAILED ajouté).
@@ -2214,3 +2303,148 @@ func _safeguarded(move: MoveData, target_side: BattleSide, events: Array[BattleE
 		guarded.move_id = GuardRules.SAFEGUARD
 		events.append(guarded)
 	return true
+
+
+# --- Attaques de Johto, lot 3a : puissance et coups ([JohtoMoveRules]) -----------------------
+
+## Capacité [param move] avec sa puissance du moment : Gigotage et Contre selon les PV du lanceur,
+## Roulade selon les coups déjà portés, Poursuite doublée contre un Pokémon qui s'en va.
+func _powered(move: MoveData, side: BattleSide) -> MoveData:
+	var user := side.active
+	if move.effect_of(MoveEffect.Kind.LOW_HP_POWER) != null:
+		return move.with_power(JohtoMoveRules.low_hp_power(user.pokemon.hp,
+			user.pokemon.max_hp()))
+	if move.effect_of(MoveEffect.Kind.ROLLOUT) != null:
+		return move.with_power(JohtoMoveRules.rollout_power(move.power, user.rollout_streak))
+	if _pursuing and move.effect_of(MoveEffect.Kind.PURSUIT) != null:
+		return move.with_power(move.power * JohtoMoveRules.PURSUIT_FACTOR)
+	return move
+
+
+## Roulade après le coup : un coup qui touche lance ou prolonge la série (action imposée,
+## [constant JohtoMoveRules.ROLLOUT_TURNS] tours au plus) ; un raté ou un « sans effet » l'arrête.
+func _roll_on(user: Battler, move: MoveData, struck: bool) -> void:
+	if move.effect_of(MoveEffect.Kind.ROLLOUT) == null:
+		return
+	if not struck or user.last_move_slot < 0:
+		user.clear_rollout()
+		return
+	user.rollout_slot = user.last_move_slot
+	user.rollout_streak += 1
+	if user.rollout_streak >= JohtoMoveRules.ROLLOUT_TURNS:
+		user.clear_rollout()
+
+
+## Vrai si [param action] du camp [param side] est une capacité Poursuite.
+func _is_pursuit(side: BattleSide, action: BattleAction) -> bool:
+	if action == null or action.kind != BattleAction.Kind.MOVE \
+			or action.move_index == BattleAction.STRUGGLE:
+		return false
+	var move := _data.get_move(_move_id(side, action))
+	return move != null and move.effect_of(MoveEffect.Kind.PURSUIT) != null
+
+
+## Vrai si le Pokémon en jeu de [param side] connaît Poursuite (l'adversaire choisit alors avant
+## le changement du joueur : tirages de l'IA plus tôt, rien d'autre ne change).
+func _knows_pursuit(side: BattleSide) -> bool:
+	if side.active == null or (_rules != null and _rules.ghost):
+		return false
+	for slot: MoveSlot in side.active.pokemon.moves:
+		var move := _data.get_move(slot.move_id)
+		if move != null and move.effect_of(MoveEffect.Kind.PURSUIT) != null:
+			return true
+	return false
+
+
+## Poursuite contre un Pokémon qui s'en va : l'action de [param side], puissance doublée.
+func _pursue(side: BattleSide, action: BattleAction, events: Array[BattleEvent]) -> void:
+	_pursuing = true
+	_execute(side, action, events)
+	_pursuing = false
+
+
+## Tour Rapide : le lanceur se libère de son piège et de la graine de Vampigraine
+## (BINDING_FREED, [member BattleEvent.move_id] : la capacité qui le retenait).
+func _free_binding(side: BattleSide, events: Array[BattleEvent]) -> void:
+	var user := side.active
+	if user.pokemon.is_fainted():
+		return
+	if user.is_trapped():
+		var freed := _event(BattleEvent.Kind.BINDING_FREED, side)
+		freed.move_id = user.trap_move
+		events.append(freed)
+		user.clear_trap()
+	if user.is_seeded():
+		user.seed_fraction = 0.0
+		var unseeded := _event(BattleEvent.Kind.BINDING_FREED, side)
+		unseeded.move_id = &"leech_seed"
+		events.append(unseeded)
+
+
+## Pouvoir Antique : une chance (un roll(100)) de monter d'un niveau les cinq statistiques du
+## lanceur ([constant JohtoMoveRules.OMNIBOOST_STATS]) : un STAT_CHANGED par statistique montée.
+func _omniboost(effect: MoveEffect, side: BattleSide, events: Array[BattleEvent]) -> void:
+	var user := side.active
+	if user.pokemon.is_fainted():
+		return
+	if effect.chance < 100 and _rng.roll(100) > effect.chance:
+		return
+	for stat: StringName in JohtoMoveRules.OMNIBOOST_STATS:
+		var applied := user.change_stage(stat, 1)
+		if applied == 0:
+			continue
+		var changed := _event(BattleEvent.Kind.STAT_CHANGED, side)
+		changed.stat = stat
+		changed.stages = applied
+		changed.stage = user.get_stage(stat)
+		events.append(changed)
+
+
+## Prescience : les dégâts sont calculés maintenant (sans tirage de précision ; mur compris) et
+## frappent le Pokémon en jeu du camp visé à la fin du tour N + 2 (FORESEEN). Une vision déjà
+## en route sur ce camp : FAILED ; cible immunisée : NO_EFFECT.
+func _foresee(move: MoveData, side: BattleSide, target_side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	var target := target_side.active
+	if target_side.has_future_hit() or target.pokemon.is_fainted():
+		_append_failed(side, move.id, events)
+		return
+	var result := DamageCalc.compute(side.active, target, move, _data.get_type_chart(), _rng,
+		false, _field.weather)
+	if result.effectiveness == 0.0:
+		var immune := _event(BattleEvent.Kind.NO_EFFECT, target_side)
+		immune.move_id = move.id
+		events.append(immune)
+		return
+	var amount := result.amount
+	if not result.critical and target_side.is_screened_from(move):
+		amount = maxi(amount / 2, 1)
+	target_side.future_turn = _turn + JohtoMoveRules.FUTURE_TURNS
+	target_side.future_damage = amount
+	target_side.future_move = move.id
+	var foreseen := _event(BattleEvent.Kind.FORESEEN, side)
+	foreseen.move_id = move.id
+	events.append(foreseen)
+
+
+## Fin de tour (après la météo) : chaque vision arrivée à son tour frappe le Pokémon en jeu du
+## camp (le joueur d'abord) : FUTURE_HIT puis les dégâts ([method _move_damage]) ; K.O. →
+## chemin habituel. Un Pokémon déjà K.O. ne subit rien (la vision se perd).
+func _future_hits(events: Array[BattleEvent]) -> void:
+	for side: BattleSide in [_player, _foe]:
+		if not side.has_future_hit() or _turn < side.future_turn:
+			continue
+		var amount := side.future_damage
+		var move_id := side.future_move
+		side.clear_future_hit()
+		if side.active.pokemon.is_fainted():
+			continue
+		var hit := _event(BattleEvent.Kind.FUTURE_HIT, side)
+		hit.move_id = move_id
+		events.append(hit)
+		_move_damage(side, amount, move_id, events)
+		if side.active.pokemon.is_fainted():
+			_faint(side, events)
+			_check_end(events)
+			if _state == State.OVER:
+				return

@@ -13,6 +13,11 @@ var ai: BattleAI = null
 ## Murs levés sur le camp (Protection, Mur Lumière ; passe systèmes 2) : mur → tours restants.
 ## Ils restent quand le Pokémon en jeu change.
 var screens: Dictionary[StringName, int] = {}
+## Prescience (Johto, lot 3a) : vision en route vers ce camp — tour du combat où elle frappe
+## (0 : aucune), dégâts déjà calculés et capacité. Elle frappe le Pokémon en jeu à ce moment-là.
+var future_turn: int = 0
+var future_damage: int = 0
+var future_move: StringName = &""
 
 
 func _init(side_party: Party, player_side: bool, side_trainer: String = "",
@@ -49,3 +54,15 @@ func is_screened_from(move: MoveData) -> bool:
 ## Vrai s'il reste au camp un Pokémon non K.O.
 func has_able() -> bool:
 	return party.has_able()
+
+
+## Vrai si une vision de Prescience est en route vers ce camp.
+func has_future_hit() -> bool:
+	return future_turn > 0
+
+
+## Oublie la vision en route (elle a frappé ou s'est perdue).
+func clear_future_hit() -> void:
+	future_turn = 0
+	future_damage = 0
+	future_move = &""

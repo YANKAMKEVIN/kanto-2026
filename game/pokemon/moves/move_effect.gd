@@ -123,6 +123,16 @@ extends RefCounted
 ## Attaques de Johto, lot 2 ([GuardRules]) : [code]{ "kind": "substitute" }[/code] (Clonage),
 ## [code]{ "kind": "endure" }[/code] (Ténacité), [code]{ "kind": "screen", "screen":
 ## "safeguard" }[/code] (Rune Protect).
+## Attaques de Johto, lot 3a (puissance et coups, `docs/tech/attaques-johto.md` §4, règles dans
+## [JohtoMoveRules]) ; sortes sans autre clé que « kind », sauf OMNIBOOST (« chance ») :
+## LOW_HP_POWER (Gigotage, Contre : puissance selon les PV du lanceur), ROLLOUT (Roulade : cinq
+## tours imposés, puissance doublée à chaque coup), FALSE_SWIPE (Faux-Chage : laisse 1 PV),
+## PURSUIT (Poursuite : double contre un Pokémon qui s'en va), FREE_BINDING (Tour Rapide : libère
+## du piège et de la graine), BEAT_UP (Baston : un coup par équipier en forme), DELAYED_HIT
+## (Prescience : frappe deux tours plus tard), OMNIBOOST (Pouvoir Antique : chance de monter les
+## cinq statistiques), SLEEP_ONLY (Ronflement : seulement endormi), MIRROR_COAT (Voile Miroir :
+## renvoie 2 × les dégâts spéciaux reçus), LOCK_ON (Verrouillage : la prochaine capacité touche),
+## FORESIGHT (Clairvoyance : Normal et Combat touchent un Spectre, l'esquive ne compte plus).
 
 enum Kind {
 	STAT_STAGE, RECOIL, SEED, STATUS, CONFUSION, HITS, FLINCH, CRIT_UP, FIXED_DAMAGE, BIDE,
@@ -140,6 +150,9 @@ enum Kind {
 	WEATHER, WEATHER_ACCURACY,
 	## Attaques de Johto, lot 2 : Clonage, Ténacité ([GuardRules]).
 	SUBSTITUTE, ENDURE,
+	## Attaques de Johto, lot 3a : puissance et coups ([JohtoMoveRules]).
+	LOW_HP_POWER, ROLLOUT, FALSE_SWIPE, PURSUIT, FREE_BINDING, BEAT_UP, DELAYED_HIT, OMNIBOOST,
+	SLEEP_ONLY, MIRROR_COAT, LOCK_ON, FORESIGHT,
 }
 enum Target { SELF, FOE }
 
@@ -162,6 +175,10 @@ const KIND_NAMES: Dictionary[String, Kind] = {
 	"metronome": Kind.METRONOME,
 	"weather": Kind.WEATHER, "weather_accuracy": Kind.WEATHER_ACCURACY,
 	"substitute": Kind.SUBSTITUTE, "endure": Kind.ENDURE,
+	"low_hp_power": Kind.LOW_HP_POWER, "rollout": Kind.ROLLOUT, "false_swipe": Kind.FALSE_SWIPE,
+	"pursuit": Kind.PURSUIT, "free_binding": Kind.FREE_BINDING, "beat_up": Kind.BEAT_UP,
+	"delayed_hit": Kind.DELAYED_HIT, "omniboost": Kind.OMNIBOOST, "sleep_only": Kind.SLEEP_ONLY,
+	"mirror_coat": Kind.MIRROR_COAT, "lock_on": Kind.LOCK_ON, "foresight": Kind.FORESIGHT,
 }
 ## RAMPAGE (jalon 30) : tours d'affilée, premier compris (Mania, Danse Fleur ; RB : 2 ou 3).
 const RAMPAGE_MIN_TURNS: int = 2

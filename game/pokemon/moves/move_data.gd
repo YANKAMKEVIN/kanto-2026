@@ -114,3 +114,15 @@ func effect_of(effect_kind: MoveEffect.Kind) -> MoveEffect:
 		if effect.kind == effect_kind:
 			return effect
 	return null
+
+
+## Copie de la capacité avec la puissance [param new_power] (attaques de Johto, lot 3a : Gigotage,
+## Roulade, Poursuite, Baston). Les effets sont partagés, jamais modifiés.
+func with_power(new_power: int) -> MoveData:
+	var copy := MoveData.new()
+	for property: String in ["id", "name", "type", "category", "accuracy", "pp", "priority",
+			"crit_stage", "effects", "pending_effects", "description", "draft", "typeless",
+			"source"]:
+		copy.set(property, get(property))
+	copy.power = new_power
+	return copy
