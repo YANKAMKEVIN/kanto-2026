@@ -149,14 +149,14 @@
 	"moonlight": {
 		"name": "Rayon Lune", "type": "fairy", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"effects": [{ "kind": "heal", "fraction": 0.5 }],
-		"description": "Le lanceur puise dans la clarté de la lune. Rend la moitié de ses PV."
+		"effects": [{ "kind": "heal", "fraction": 0.5, "weather": true }],
+		"description": "Le lanceur puise dans la clarté de la lune. Rend la moitié de ses PV, plus au soleil, moins sous la pluie ou dans le sable."
 	},
 	"morning_sun": {
 		"name": "Aurore", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"effects": [{ "kind": "heal", "fraction": 0.5 }],
-		"description": "Le lanceur se réchauffe aux premiers rayons du jour. Rend la moitié de ses PV."
+		"effects": [{ "kind": "heal", "fraction": 0.5, "weather": true }],
+		"description": "Le lanceur se réchauffe aux premiers rayons du jour. Rend la moitié de ses PV, plus au soleil, moins sous la pluie ou dans le sable."
 	},
 	"perish_song": {
 		"name": "Requiem", "type": "normal", "category": "status",
@@ -179,8 +179,8 @@
 	"rain_dance": {
 		"name": "Danse Pluie", "type": "water", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["weather_rain"],
-		"description": "Le lanceur appelle la pluie pendant cinq tours. Sans effet dans le moteur actuel."
+		"effects": [{ "kind": "weather", "weather": "rain" }],
+		"description": "Le lanceur appelle la pluie pendant cinq tours. Renforce les capacités Eau et affaiblit les capacités Feu."
 	},
 	"rapid_spin": {
 		"name": "Tour Rapide", "type": "normal", "category": "physical",
@@ -216,8 +216,8 @@
 	"sandstorm": {
 		"name": "Tempête de Sable", "type": "rock", "category": "status",
 		"accuracy": 0, "pp": 10,
-		"pending_effects": ["weather_sandstorm"],
-		"description": "Le lanceur déclenche une tempête de sable pendant cinq tours. Sans effet dans le moteur actuel."
+		"effects": [{ "kind": "weather", "weather": "sandstorm" }],
+		"description": "Le lanceur déclenche une tempête de sable pendant cinq tours. Elle blesse à chaque tour les Pokémon qui ne sont ni Roche, ni Sol, ni Acier."
 	},
 	"scary_face": {
 		"name": "Grimace", "type": "normal", "category": "status",
@@ -247,8 +247,8 @@
 	"sunny_day": {
 		"name": "Zénith", "type": "fire", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["weather_sun"],
-		"description": "Le lanceur fait briller le soleil pendant cinq tours. Sans effet dans le moteur actuel."
+		"effects": [{ "kind": "weather", "weather": "sun" }],
+		"description": "Le lanceur fait briller le soleil pendant cinq tours. Renforce les capacités Feu et affaiblit les capacités Eau."
 	},
 	"swagger": {
 		"name": "Vantardise", "type": "normal", "category": "status",
@@ -268,8 +268,8 @@
 	"synthesis": {
 		"name": "Synthèse", "type": "grass", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"effects": [{ "kind": "heal", "fraction": 0.5 }],
-		"description": "Le lanceur absorbe la lumière du jour. Rend la moitié de ses PV."
+		"effects": [{ "kind": "heal", "fraction": 0.5, "weather": true }],
+		"description": "Le lanceur absorbe la lumière du jour. Rend la moitié de ses PV, plus au soleil, moins sous la pluie ou dans le sable."
 	},
 	"twister": {
 		"name": "Ouragan", "type": "dragon", "category": "special",

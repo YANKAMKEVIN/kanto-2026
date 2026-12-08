@@ -1356,7 +1356,7 @@ func _auto_action() -> BattleAction:
 					or not _battle.is_legal(BattleAction.move(index)):
 				continue
 			var score := BattleAI.score_move(move, own.active, foe.active,
-				_data.get_type_chart(), 0)
+				_data.get_type_chart(), 0, _battle.get_field())
 			if score > best_score:
 				best = index
 				best_score = score
@@ -1365,7 +1365,7 @@ func _auto_action() -> BattleAction:
 	if _auto_ai == null:
 		_auto_ai = BattleAI.new(BattleAI.SMART)
 		_auto_ai.status_draw = false
-	var action := _auto_ai.choose(own, foe, _state.rng as GameRng, _data)
+	var action := _auto_ai.choose(own, foe, _state.rng as GameRng, _data, _battle.get_field())
 	if _battle.is_legal(action):
 		return action
 	for index: int in _battle.get_usable_moves():

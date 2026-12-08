@@ -119,6 +119,8 @@ enum Kind {
 	RAGE, RAMPAGE, MIRROR,
 	## Jalon 24 (T13, dossier 27 §10.6) : Métronome lance une capacité tirée au hasard.
 	METRONOME,
+	## Attaques de Johto, lot 1 : météo.
+	WEATHER, WEATHER_ACCURACY,
 }
 enum Target { SELF, FOE }
 
@@ -139,6 +141,7 @@ const KIND_NAMES: Dictionary[String, Kind] = {
 	"crash": Kind.CRASH, "counter": Kind.COUNTER,
 	"rage": Kind.RAGE, "rampage": Kind.RAMPAGE, "mirror": Kind.MIRROR,
 	"metronome": Kind.METRONOME,
+	"weather": Kind.WEATHER, "weather_accuracy": Kind.WEATHER_ACCURACY,
 }
 ## RAMPAGE (jalon 30) : tours d'affilée, premier compris (Mania, Danse Fleur ; RB : 2 ou 3).
 const RAMPAGE_MIN_TURNS: int = 2
@@ -202,3 +205,11 @@ var stat_up: StringName = &""
 var screen: StringName = &""
 ## COINS : pièces par niveau du lanceur (Rouge/Bleu : 2, [constant PayDayPurse.RB_PER_LEVEL]).
 var per_level: int = 0
+## WEATHER : météo posée ([constant WeatherRules.WEATHERS]).
+var weather: StringName = &""
+## WEATHER_ACCURACY : précision par météo (0 = ne rate jamais).
+var weather_accuracy: Dictionary[StringName, int] = {}
+## HEAL : le soin dépend de la météo ([method WeatherRules.heal_fraction]).
+var weather_heal: bool = false
+## CHARGE : météo sous laquelle la capacité frappe sans charger (Lance-Soleil : « sun »).
+var instant_in: StringName = &""

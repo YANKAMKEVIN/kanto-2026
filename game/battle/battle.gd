@@ -206,6 +206,8 @@ var _acted: Array[Battler] = []
 var _strike_damage: int = 0
 ## Pièces du Jackpot éparpillées par le joueur pendant ce combat (jalon 15).
 var _purse: PayDayPurse = PayDayPurse.new()
+## Terrain du combat : la météo (attaques de Johto, lot 1).
+var _field: BattleField = BattleField.new()
 
 
 ## [param rules] : les règles du combat ([BattleRules]) ; null = comportement du 4B (combat
@@ -246,6 +248,11 @@ func get_player_side() -> BattleSide:
 
 func get_foe_side() -> BattleSide:
 	return _foe
+
+
+## Terrain du combat (météo ; attaques de Johto). Lecture seule hors du moteur.
+func get_field() -> BattleField:
+	return _field
 
 
 ## Pièces du Jackpot éparpillées par le joueur depuis le début du combat (versées ou non selon
@@ -654,10 +661,10 @@ func _foe_action() -> BattleAction:
 		return BattleAction.speak()
 	if _foe.active != null and _foe.active.is_action_locked():
 		return BattleAction.move(_foe.active.locked_slot())
-	var action := _foe.ai.choose(_foe, _player, _rng, _data)
+	var action := _foe.ai.choose(_foe, _player, _rng, _data, _field)
 	if action.kind == BattleAction.Kind.SWITCH and not _foe_can_switch_to(action.target):
 		push_error("Battle : changement adverse refusé (place %d)" % action.target)
-		return _foe.ai.choose(_foe, _player, _rng, _data)
+		return _foe.ai.choose(_foe, _player, _rng, _data, _field)
 	return _restrain_force_out(action)
 
 
@@ -716,6 +723,9 @@ func _finish(outcome: Outcome, events: Array[BattleEvent]) -> void:
 func _end_turn(events: Array[BattleEvent]) -> void:
 	_player.active.flinched = false
 	_foe.active.flinched = false
+	_weather_tick(events)
+	if _state == State.OVER:
+		return
 	for side: BattleSide in [_player, _foe]:
 		_rampage_fatigue(side, events)
 		_drain_seed(side, events)
@@ -923,7 +933,7 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 	elif move.effect_of(MoveEffect.Kind.OHKO) != null:
 		if not _ohko_lands(side, target_side, move, events):
 			return
-	elif not DamageCalc.accuracy_check(user, target, move, _rng):
+	elif not DamageCalc.accuracy_check(user, target, move, _rng, _field.weather):
 		_append_missed(side, move_id, events)
 		_self_ko(move, side, target_side, events)
 		return
@@ -1071,7 +1081,7 @@ func _counter(move: MoveData, side: BattleSide, target_side: BattleSide,
 	var target := target_side.active
 	var received := user.counter_damage
 	if received <= 0 or target.pokemon.is_fainted() \
-			or not DamageCalc.accuracy_check(user, target, move, _rng):
+			or not DamageCalc.accuracy_check(user, target, move, _rng, _field.weather):
 		_append_missed(side, move.id, events)
 		return false
 	var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
@@ -1096,7 +1106,7 @@ func _strike(side: BattleSide, target_side: BattleSide, move: MoveData,
 	_strike_damage = 0
 	while done < hits:
 		var result := DamageCalc.compute(user, target, move, _data.get_type_chart(), _rng,
-			done == 0)
+			done == 0, _field.weather)
 		if done == 0:
 			if not result.hit:
 				_append_missed(side, move.id, events)
@@ -1176,7 +1186,8 @@ func _heal(effect: MoveEffect, move: MoveData, side: BattleSide,
 		_append_failed(side, move.id, events)
 		return
 	var before := user.hp
-	user.hp = mini(user.hp + maxi(floori(user.max_hp() * effect.fraction), 1), user.max_hp())
+	var fraction := WeatherRules.heal_fraction(effect, _field.weather)
+	user.hp = mini(user.hp + maxi(floori(user.max_hp() * fraction), 1), user.max_hp())
 	var healed := _event(BattleEvent.Kind.HEALED, side)
 	healed.amount = user.hp - before
 	events.append(healed)
@@ -1355,6 +1366,10 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 			events.append(_event(BattleEvent.Kind.STATS_RESET, side))
 		MoveEffect.Kind.RAGE, MoveEffect.Kind.RAMPAGE, MoveEffect.Kind.MIRROR:
 			pass
+		MoveEffect.Kind.WEATHER:
+			_start_weather(effect, move, side, events)
+		MoveEffect.Kind.WEATHER_ACCURACY:
+			pass
 
 
 ## Effet [code]confusion[/code] (jalon 11) sur le Pokémon de [param target_side] : comme un
@@ -1399,6 +1414,9 @@ func _inflict_status(effect: MoveEffect, move: MoveData, target_side: BattleSide
 		events.append(no_effect)
 		return
 	var check := StatusRules.can_inflict(effect.status, target.pokemon, target.types)
+	# Johto, lot 1 : personne n'est gelé au soleil (refus silencieux, comme une immunité).
+	if effect.status == StatusRules.FREEZE and WeatherRules.prevents_freeze(_field.weather):
+		check = StatusRules.Inflict.IMMUNE
 	if check == StatusRules.Inflict.OK:
 		StatusRules.apply(effect.status, target.pokemon, _rng)
 		# Jalon 23 (T18) : poison grave (Toxik) sur le combattant, compteur à zéro.
@@ -1763,7 +1781,8 @@ func _self_ko(move: MoveData, side: BattleSide, target_side: BattleSide,
 func _start_charge(side: BattleSide, action: BattleAction, move: MoveData,
 		events: Array[BattleEvent]) -> bool:
 	var effect := move.charge_effect()
-	if effect == null or action.move_index == BattleAction.STRUGGLE:
+	if effect == null or action.move_index == BattleAction.STRUGGLE \
+			or WeatherRules.skips_charge(move, _field.weather):
 		return false
 	side.active.charge_slot = action.move_index
 	side.active.invulnerable = effect.invulnerable
@@ -2063,3 +2082,54 @@ func _build_rage(target_side: BattleSide, amount: int, events: Array[BattleEvent
 	changed.stages = applied if applied != 0 else 1
 	changed.stage = target.get_stage(&"atk")
 	events.append(changed)
+
+
+# --- Attaques de Johto, lot 1 : météo ([WeatherRules], `docs/tech/attaques-johto.md` §2) ------
+
+## Danse Pluie, Zénith, Tempête de Sable : la météo [member MoveEffect.weather] s'installe pour
+## [constant WeatherRules.TURNS] fins de tour (WEATHER_STARTED) ; déjà là → FAILED.
+func _start_weather(effect: MoveEffect, move: MoveData, side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	if _field.has_weather(effect.weather):
+		_append_failed(side, move.id, events)
+		return
+	_field.set_weather(effect.weather, WeatherRules.TURNS)
+	var started := _event(BattleEvent.Kind.WEATHER_STARTED, side)
+	started.weather = effect.weather
+	events.append(started)
+
+
+## Fin de tour, avant tout le reste : la météo perd un tour. À zéro, WEATHER_ENDED ; sinon
+## WEATHER_CONTINUES puis, dans la tempête de sable, WEATHER_DAMAGED pour chaque Pokémon touché
+## (le joueur d'abord ; un K.O. suit le chemin habituel). Aucun tirage.
+func _weather_tick(events: Array[BattleEvent]) -> void:
+	var weather := _field.weather
+	if weather == &"":
+		return
+	_field.weather_turns -= 1
+	if _field.weather_turns <= 0:
+		_field.clear_weather()
+		var ended := _event(BattleEvent.Kind.WEATHER_ENDED, _player)
+		ended.weather = weather
+		events.append(ended)
+		return
+	var continues := _event(BattleEvent.Kind.WEATHER_CONTINUES, _player)
+	continues.weather = weather
+	events.append(continues)
+	if weather != WeatherRules.SANDSTORM:
+		return
+	for side: BattleSide in [_player, _foe]:
+		var victim := side.active
+		if victim.pokemon.is_fainted() or not WeatherRules.hurt_by_sand(victim.types):
+			continue
+		var damaged := _event(BattleEvent.Kind.WEATHER_DAMAGED, side)
+		damaged.weather = weather
+		damaged.amount = victim.pokemon.take_damage(WeatherRules.sand_damage(
+			victim.pokemon.max_hp()))
+		damaged.hp = victim.pokemon.hp
+		events.append(damaged)
+		if victim.pokemon.is_fainted():
+			_faint(side, events)
+			_check_end(events)
+			if _state == State.OVER:
+				return
