@@ -945,11 +945,10 @@ func test_moves_without_effect_say_so() -> void:
 	# Passe systèmes 2 : Empal'Korne (K.O. en un coup, test_ohko.gd).
 	# Jalon 30 (Q30-3) : Mimique, Frénésie, Mania, Danse Fleur codées (test_league_moves.gd).
 	# Jalon 24 (T13) : Métronome codé (MetronomeRules).
+	# Attaques de Johto, lot 3b : Brume codée ; plus aucune capacité ne porte la mention
+	# (test_battle_johto_states.gd le vérifie sur toutes les données).
 	_data.load_dir()
-	for id: StringName in [&"mist"]:
-		assert_true(_data.get_move(id).description.ends_with(
-			" Sans effet dans le moteur actuel."), String(id))
-	for id: StringName in [&"thunder_wave", &"stun_spore", &"sleep_powder", &"supersonic",
+	for id: StringName in [&"mist", &"thunder_wave", &"stun_spore", &"sleep_powder", &"supersonic",
 			&"focus_energy", &"super_fang", &"seismic_toss", &"whirlwind", &"horn_drill",
 			&"mirror_move", &"rage", &"thrash", &"petal_dance", &"metronome"]:
 		assert_false(_data.get_move(id).description.contains("Sans effet"), String(id))

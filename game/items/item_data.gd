@@ -57,8 +57,10 @@ const FIELD_USES: Array[StringName] = [FIELD_USE_ESCAPE_ROPE, FIELD_USE_EVOLUTIO
 const BATTLE_USE_STAT_STAGE: StringName = &"stat_stage"
 const BATTLE_USE_CRIT_UP: StringName = &"crit_up"
 const BATTLE_USE_ESCAPE: StringName = &"escape"
+## Johto, lot 3b : Défense Spéc. lève la Brume sur l'équipe ([JohtoStateRules]).
+const BATTLE_USE_MIST: StringName = &"mist"
 const BATTLE_USES: Array[StringName] = [BATTLE_USE_STAT_STAGE, BATTLE_USE_CRIT_UP,
-	BATTLE_USE_ESCAPE]
+	BATTLE_USE_ESCAPE, BATTLE_USE_MIST]
 ## Usages d'un objet clé (passe systèmes 2, `systemes-2.md` §2.4 ; [member key_use]) : la Poké
 ## Flûte (exploration et combat), la Bicyclette (exploration), les trois cannes (exploration,
 ## pêche de la passe, S2C-bis) ; lot 32P : le Cherch'Objet ([Itemfinder]). Ajouts en fin.
@@ -112,7 +114,8 @@ var field_use: StringName = &""
 var obtained: bool = false
 ## Usage en combat d'un objet COMBAT (jalon 20 ; [constant BATTLE_USES]) : &"" = aucun. Clé
 ## « battle_use » des données : [code]{ "kind": "stat_stage", "stat": "atk", "stages": 1 }[/code],
-## [code]{ "kind": "crit_up" }[/code] ou [code]{ "kind": "escape" }[/code].
+## [code]{ "kind": "crit_up" }[/code], [code]{ "kind": "escape" }[/code] ou
+## [code]{ "kind": "mist" }[/code] (Défense Spéc.).
 var battle_use: StringName = &""
 ## Objet X ([constant BATTLE_USE_STAT_STAGE]) : statistique et étages gagnés.
 var battle_stat: StringName = &""

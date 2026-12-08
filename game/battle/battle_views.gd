@@ -45,8 +45,9 @@ static func with_team(actions: Dictionary[StringName, bool],
 ## (« switch_reason_active », « switch_reason_fainted ») ; Pokémon du joueur piégé (jalon 12,
 ## [method Battle.is_player_trapped]) : aucun changement volontaire, « switch_reason_trapped »
 ## sur les cartes qui pourraient sinon être envoyées (le remplacement après un K.O. reste libre).
+## [param baton_pass] : choix du Pokémon qui reçoit le Relais (Johto, lot 3b), jamais retenu.
 static func party(battle: Battle, data: PokemonData,
-		texts: BattleText) -> Array[BattlePartyView]:
+		texts: BattleText, baton_pass: bool = false) -> Array[BattlePartyView]:
 	var views: Array[BattlePartyView] = []
 	var side := battle.get_player_side()
 	var active := side.active.pokemon if side.active != null else null
@@ -72,8 +73,9 @@ static func party(battle: Battle, data: PokemonData,
 		view.status_text = "" if view.egg else StatusView.text(pokemon)
 		view.active = pokemon == active and not pokemon.is_fainted()
 		var check := battle.check_switch(i)
+		# Relais (Johto, lot 3b) passe outre piège et Regard Noir.
 		var trapped := check == Battle.SwitchCheck.OK and battle.is_player_trapped() \
-			and not battle.needs_replacement()
+			and not battle.needs_replacement() and not baton_pass
 		view.can_send = check == Battle.SwitchCheck.OK and not trapped
 		if trapped:
 			view.reason = texts.get_template(&"switch_reason_trapped")
@@ -128,9 +130,14 @@ static func card_gender(gender: Pokemon.Gender) -> BattleCardView.Gender:
 ## nom, type (identifiant et nom affiché), catégorie, PP restants et max, puissance,
 ## précision, description. Une capacité inconnue des données est omise (push_error).
 static func moves(pokemon: Pokemon, data: PokemonData) -> Array[BattleMoveView]:
+	return slot_views(pokemon.moves, data)
+
+
+## Cartes de [param slots] (capacités d'un [Battler] en combat : celles de Morphing comprises).
+static func slot_views(slots: Array[MoveSlot], data: PokemonData) -> Array[BattleMoveView]:
 	var views: Array[BattleMoveView] = []
 	var chart := data.get_type_chart()
-	for slot: MoveSlot in pokemon.moves:
+	for slot: MoveSlot in slots:
 		var move := data.get_move(slot.move_id)
 		if move == null:
 			push_error("BattleViews : capacité inconnue « %s »" % slot.move_id)
@@ -194,11 +201,11 @@ static func bag_entries(bag: Bag, items: ItemLibrary,
 
 
 ## Remplit [member BattleMoveView.hint] : rien pour une capacité de statut ou neutre.
-static func _add_hints(views: Array[BattleMoveView], pokemon: Pokemon,
+static func _add_hints(views: Array[BattleMoveView], slots: Array[MoveSlot],
 		foe_types: Array[StringName], data: PokemonData) -> void:
 	var chart := data.get_type_chart()
 	var index := 0
-	for slot: MoveSlot in pokemon.moves:
+	for slot: MoveSlot in slots:
 		var move := data.get_move(slot.move_id)
 		if move == null:
 			continue
@@ -222,10 +229,11 @@ static func hint_for(multiplier: float) -> String:
 ## [param show_hints] (Analyste, CO-13) : chaque carte dit son efficacité sur l'adversaire en jeu.
 static func player_moves(battle: Battle, data: PokemonData, texts: BattleText,
 		show_hints: bool = false) -> Array[BattleMoveView]:
-	var views := moves(battle.get_player_side().active.pokemon, data)
+	var own := battle.get_player_side().active
+	var views := slot_views(own.moves, data)
 	var foe := battle.get_foe_side().active
 	if show_hints and foe != null:
-		_add_hints(views, battle.get_player_side().active.pokemon, foe.types, data)
+		_add_hints(views, own.moves, foe.types, data)
 	var slot := battle.get_disabled_move()
 	if slot != Battle.NO_LOCK and slot < views.size():
 		views[slot].blocked = true

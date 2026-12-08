@@ -133,6 +133,14 @@ extends RefCounted
 ## cinq statistiques), SLEEP_ONLY (Ronflement : seulement endormi), MIRROR_COAT (Voile Miroir :
 ## renvoie 2 × les dégâts spéciaux reçus), LOCK_ON (Verrouillage : la prochaine capacité touche),
 ## FORESIGHT (Clairvoyance : Normal et Combat touchent un Spectre, l'esquive ne compte plus).
+## Attaques de Johto, lot 3b (états qui durent et relais, `docs/tech/attaques-johto.md` §5,
+## [JohtoStateRules]) ; sortes sans autre clé que « kind » : TRANSFORM (Morphing), CONVERSION
+## (Conversion : types de la cible), CONVERSION_2 (un type qui résiste à la dernière capacité de
+## la cible), MEAN_LOOK (Regard Noir : ni fuite ni changement), PERISH_SONG (Requiem : K.O. après
+## trois fins de tour), CURSE (Malédiction : selon le type du lanceur), ENCORE (Encore : répéter la
+## dernière capacité), DESTINY_BOND (Lien du Destin), PSYCH_UP (Boost : copie les niveaux),
+## HEAL_BELL (Glas de Soin : soigne les statuts de l'équipe), BATON_PASS (Relais). Brume :
+## [code]{ "kind": "screen", "screen": "mist" }[/code] (protège des baisses de statistiques).
 
 enum Kind {
 	STAT_STAGE, RECOIL, SEED, STATUS, CONFUSION, HITS, FLINCH, CRIT_UP, FIXED_DAMAGE, BIDE,
@@ -153,6 +161,9 @@ enum Kind {
 	## Attaques de Johto, lot 3a : puissance et coups ([JohtoMoveRules]).
 	LOW_HP_POWER, ROLLOUT, FALSE_SWIPE, PURSUIT, FREE_BINDING, BEAT_UP, DELAYED_HIT, OMNIBOOST,
 	SLEEP_ONLY, MIRROR_COAT, LOCK_ON, FORESIGHT,
+	## Attaques de Johto, lot 3b : états qui durent et relais ([JohtoStateRules]).
+	TRANSFORM, CONVERSION, CONVERSION_2, MEAN_LOOK, PERISH_SONG, CURSE, ENCORE, DESTINY_BOND,
+	PSYCH_UP, HEAL_BELL, BATON_PASS,
 }
 enum Target { SELF, FOE }
 
@@ -179,6 +190,10 @@ const KIND_NAMES: Dictionary[String, Kind] = {
 	"pursuit": Kind.PURSUIT, "free_binding": Kind.FREE_BINDING, "beat_up": Kind.BEAT_UP,
 	"delayed_hit": Kind.DELAYED_HIT, "omniboost": Kind.OMNIBOOST, "sleep_only": Kind.SLEEP_ONLY,
 	"mirror_coat": Kind.MIRROR_COAT, "lock_on": Kind.LOCK_ON, "foresight": Kind.FORESIGHT,
+	"transform": Kind.TRANSFORM, "conversion": Kind.CONVERSION, "conversion_2": Kind.CONVERSION_2,
+	"mean_look": Kind.MEAN_LOOK, "perish_song": Kind.PERISH_SONG, "curse": Kind.CURSE,
+	"encore": Kind.ENCORE, "destiny_bond": Kind.DESTINY_BOND, "psych_up": Kind.PSYCH_UP,
+	"heal_bell": Kind.HEAL_BELL, "baton_pass": Kind.BATON_PASS,
 }
 ## RAMPAGE (jalon 30) : tours d'affilée, premier compris (Mania, Danse Fleur ; RB : 2 ou 3).
 const RAMPAGE_MIN_TURNS: int = 2
@@ -187,7 +202,8 @@ const RAMPAGE_MAX_TURNS: int = 3
 const FIXED_MODES: Array[StringName] = [&"half_hp", &"level", &"value", &"psywave"]
 ## SCREEN : murs connus (l'identifiant est aussi celui de la capacité).
 ## Johto, lot 2 : « safeguard » (Rune Protect, [GuardRules]) protège des statuts, pas des dégâts.
-const SCREENS: Array[StringName] = [&"reflect", &"light_screen", &"safeguard"]
+## Johto, lot 3b : « mist » (Brume) protège des baisses de statistiques venues d'en face.
+const SCREENS: Array[StringName] = [&"reflect", &"light_screen", &"safeguard", &"mist"]
 ## SCREEN : durée en tours, tour du lancer compris [D, règle moderne].
 const SCREEN_TURNS: int = 5
 ## CRASH : PV perdus par défaut (Rouge/Bleu : toujours 1, jalon 27).

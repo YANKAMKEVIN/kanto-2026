@@ -38,7 +38,7 @@
 	"mist": {
 		"name": "Brume", "type": "ice", "category": "status",
 		"accuracy": 0, "pp": 30,
-		"pending_effects": ["mist"],
-		"description": "Un voile blanc qui protège des baisses de statistiques. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "screen", "screen": "mist"}],
+		"description": "Un voile blanc qui protège l'équipe des baisses de statistiques pendant cinq tours."
 	}
 }

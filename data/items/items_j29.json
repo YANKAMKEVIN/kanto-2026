@@ -39,9 +39,9 @@
 		"name": "Défense Spéc.",
 		"plural": "Défense Spéc.",
 		"feminine": true,
-		"category": "field",
+		"category": "battle", "battle_use": { "kind": "mist" },
 		"price": 0,
-		"description": "Protège l'équipe des baisses de statistiques. Sans effet dans le moteur actuel."
+		"description": "Protège l'équipe des baisses de statistiques pendant cinq tours."
 	},
 	"max_ether": {
 		"name": "Max Éther",

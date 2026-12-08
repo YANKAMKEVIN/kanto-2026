@@ -70,6 +70,7 @@ func test_every_j12_move_is_played_or_says_it_is_not() -> void:
 
 
 func test_no_move_waits_for_a_j12_kind_anymore() -> void:
+	assert_gt(_data.get_move_ids().size(), 0)
 	for id: StringName in _data.get_move_ids():
 		for tag: String in _data.get_move(id).pending_effects:
 			assert_false(tag in ["drain", "trap", "disable", "rest", "self_ko", "fixed_value"],

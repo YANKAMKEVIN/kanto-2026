@@ -15,7 +15,10 @@ noté ici. Les textes de combat nouveaux sont écrits par Claude, à relire par 
 | 1 | Danse Pluie, Zénith, Tempête de Sable (+ Fatal-Foudre, Lance-Soleil, Synthèse, Aurore, Rayon Lune) | codé |
 | 2 | Clonage, Ténacité, Rune Protect | codé |
 | 3a | Gigotage, Contre, Roulade, Faux-Chage, Poursuite, Tour Rapide, Baston, Prescience, Pouvoir Antique, Ronflement, Voile Miroir, Verrouillage, Clairvoyance | codé |
-| 3b | Relais, Regard Noir, Requiem, Malédiction, Encore, Morphing, Conversion, Conversion 2, Lien du Destin, Boost, Brume, Glas de Soin (+ Défense Spéc., l'objet) | à faire |
+| 3b | Relais, Regard Noir, Requiem, Malédiction, Encore, Morphing, Conversion, Conversion 2, Lien du Destin, Boost, Brume, Glas de Soin (+ Défense Spéc., l'objet) | codé |
+
+Plus aucune capacité n'a de `pending_effects` ni la mention « moteur actuel » (vérifié par
+`test_battle_johto_states.gd`, sur toutes les capacités des données).
 
 Le lot 3 (25 attaques) est coupé en deux PR : 3a (puissance et coups), 3b (états qui durent et
 relais).
@@ -138,5 +141,63 @@ Textes (écrits par Claude) : « {pokemon} se libère de {move} ! » (Ligotage, 
 verrouille sa cible ! », « {pokemon} est percé(e) à jour ! ».
 
 Reportés : la vision de Prescience n'a pas d'effet visuel à son arrivée (seuls le message et la
-barre de PV) ; `game/battle/battle.gd` dépasse 2 300 lignes : à découper (par exemple un module
-par famille d'effets) avant d'y ajouter un autre chantier.
+barre de PV).
+
+## 5. Lot 3b : états qui durent et relais
+
+Code : `game/battle/johto_state_rules.gd` (règles pures), fonctions « lot 3b » en fin de
+`Battle`, `Battler` (capacités jouées `moves`, Morphing, Regard Noir, Requiem, Malédiction,
+Encore, Lien du Destin, `inherit_baton`), `BattleViews.slot_views` et `BattleViews.party`
+(paramètre `baton_pass`), `BattleDirector` (choix du Pokémon qui reçoit le Relais ; temps
+`TRANSFORM` : l'image change). Données : une sorte d'effet par attaque (`transform`,
+`conversion`, `conversion_2`, `mean_look`, `perish_song`, `curse`, `encore`, `destiny_bond`,
+`psych_up`, `heal_bell`, `baton_pass`), Brume = `screen` « mist », Défense Spéc. = objet COMBAT
+`battle_use` « mist ». Tests : `tests/unit/test_battle_johto_states.gd`.
+
+Règles [D] :
+- Morphing : le lanceur prend l'espèce affichée, les types, les statistiques (sauf les PV), les
+  niveaux et les capacités de la cible, chacune à 5 PP au plus ; ces copies vivent le temps du
+  combat (les capacités du Pokémon ne changent jamais, `Battler.moves`). Échoue si l'un des deux
+  est déjà métamorphosé ou si la cible est derrière un clone ;
+- Conversion : le lanceur prend les types de la cible (la fiche le dit, comme la 1re
+  génération) ; Conversion 2 : un type tiré au hasard parmi ceux qui résistent (ou ignorent) la
+  dernière capacité lancée par la cible ; les deux échouent si rien ne change ;
+- Regard Noir : ni fuite ni changement tant que le lanceur reste en jeu (comme un piège, sans
+  dégâts) ; Relais passe outre ;
+- Requiem : chaque Pokémon en jeu sans compte en reçoit un ; « 3 » s'affiche à la fin du tour du
+  chant, puis 2, 1, 0 : K.O. à la fin du 3e tour suivant ; un changement efface le compte (Relais
+  le transmet). Si les deux derniers Pokémon tombent ensemble, le joueur perd (règle J15 T24) ;
+- Malédiction : un Spectre paie la moitié de ses PV max et maudit la cible (¼ de ses PV max à
+  chaque fin de tour, après le piège) ; un autre type : Vitesse −1, Attaque +1, Défense +1 ;
+- Encore : la cible répète sa dernière capacité 3 fins de tour (seule capacité permise ; si elle
+  n'a pas encore agi ce tour-là, elle la lance à la place de son choix) ; échoue sur Encore,
+  Morphing, Mimique, Métronome et Lutte, sans dernière capacité ou sans PP ;
+- Lien du Destin : si le lanceur est mis K.O. par la capacité de l'adversaire avant d'agir de
+  nouveau, l'adversaire tombe aussi ;
+- Boost : copie tous les niveaux de la cible (hausses et baisses) ;
+- Brume, Défense Spéc. : 5 tours sans baisse de statistique venue d'en face (une capacité de
+  statut l'annonce, un effet secondaire se tait) ;
+- Glas de Soin : soigne le statut durable de toute l'équipe du lanceur (réserve comprise ; la
+  réserve adverse est soignée sans un mot) ; échoue si personne n'a de statut ;
+- Relais : le joueur choisit qui le reçoit (panneau ÉQUIPE, « ‹ » ramène aux actions) ;
+  l'adversaire en tire un au hasard. Le suivant reprend niveaux, confusion, Puissance,
+  Vampigraine, clone, Requiem, Malédiction et Regard Noir ;
+- IA : chaque capacité seulement si elle peut changer quelque chose (pas de 2e Requiem, de
+  Malédiction de Spectre sur ses derniers PV, d'Encore sans capacité à répéter…) ; Glas de Soin
+  seulement si le lanceur a un statut, Relais seulement avec des hausses à transmettre (la
+  réserve n'est pas connue de l'IA).
+
+Textes (écrits par Claude) : « {pokemon} se métamorphose en {species} ! », « {pokemon} prend le
+type {type} ! », « {pokemon} ne peut plus s'enfuir ! », « Tous les Pokémon qui entendent le chant
+tomberont K.O. dans trois tours ! », « Compte à rebours de {pokemon} : {amount} ! », « {pokemon}
+sacrifie ses PV pour lancer une malédiction ! », « {pokemon} est maudit(e) ! », « {pokemon} souffre
+de la malédiction ! », « {pokemon} doit répéter {move} ! », « {pokemon} n'est plus sous l'effet
+d'Encore ! », « {pokemon} veut entraîner son adversaire dans sa chute ! », « {pokemon} entraîne
+son adversaire dans sa chute ! », « {pokemon} copie les changements de statistiques adverses ! »,
+« Un carillon apaisant retentit ! », « {pokemon} passe le relais ! ». Défense Spéc. : « Protège
+l'équipe des baisses de statistiques pendant cinq tours. »
+
+Reportés : les niveaux transmis par Relais ne s'affichent pas en pastilles sur la carte du
+nouveau Pokémon (le moteur les applique) ; aucune image pour la malédiction ni pour Requiem ;
+`game/battle/battle.gd` approche 2 800 lignes : à découper (par exemple un module par famille
+d'effets) avant tout nouveau chantier de combat.
