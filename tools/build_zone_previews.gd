@@ -47,7 +47,7 @@ const AUTO_MAPS: Dictionary[String, String] = {
 	# JOH1 : la grotte marine (salle 2, eau profonde) ; Oliville a sa propre carte.
 	"sea_cave": "sea_cave_2",
 	"burned_tower": "burned_tower_1f", "mahogany_hideout": "mahogany_hideout_b2f",
-	"goldenrod_radio_tower": "goldenrod_radio_tower_5f",
+	"goldenrod_radio_tower": "goldenrod_radio_tower_1f",
 	"slowpoke_well": "slowpoke_well_b2f",
 	# JOH7 : les îles par leur B1F (lac et plate-forme de Suicune).
 	"whirl_islands": "whirl_islands_b1f",
@@ -65,9 +65,12 @@ const AUTO_AT: Dictionary[String, Vector2] = {
 ## (pont extérieur du S.S. Anne, fait de modules) [D].
 const AUTO_POS: Dictionary[String, Vector2] = {
 	"ss_anne": Vector2(1000, 540),
+	# Hall du 1F (24 × 16 cases) : la couche Ground ne couvre pas la salle, le cadrage auto
+	# tombait dans le noir [D].
+	"goldenrod_radio_tower": Vector2(1152, 768),
 }
 ## Zoom propre à une petite carte (le pont tient alors tout le cadre) [D].
-const AUTO_ZOOMS: Dictionary[String, float] = {"ss_anne": 1.0}
+const AUTO_ZOOMS: Dictionary[String, float] = {"ss_anne": 1.0, "goldenrod_radio_tower": 1.0}
 const AUTO_ZOOM := 0.62
 const ZONES_PATH := "res://data/world/zones.json"
 const MAP_DIR := "res://game/world/maps/"
