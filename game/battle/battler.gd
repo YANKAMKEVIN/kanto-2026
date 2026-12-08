@@ -74,6 +74,11 @@ var rampage_turns: int = 0
 ## Mania finie à ce tour : confusion de fatigue en fin de tour ([Battle]).
 var rampage_tired: bool = false
 var last_move_id: StringName = &""
+## Attaques de Johto, lot 2 ([GuardRules] ; jamais sauvegardé, perdu au changement) : PV du clone
+## (0 = pas de clone), Ténacité active ce tour-ci, et réussites de Ténacité d'affilée.
+var substitute_hp: int = 0
+var enduring: bool = false
+var endure_chain: int = 0
 var _stages: Dictionary[StringName, int] = {}
 
 @warning_ignore_start("integer_division")
@@ -161,6 +166,11 @@ func locked_slot() -> int:
 ## jalon 12, [method is_trapped]). Lu par l'IA qui change de Pokémon ([AiSwitchRule], jalon 13).
 func is_locked() -> bool:
 	return is_action_locked() or is_trapped()
+## Vrai si un clone (Clonage) protège le Pokémon.
+func has_substitute() -> bool:
+	return substitute_hp > 0
+
+
 ## Vrai si le Pokémon est confus.
 func is_confused() -> bool:
 	return confusion_turns > 0

@@ -13,7 +13,7 @@ noté ici. Les textes de combat nouveaux sont écrits par Claude, à relire par 
 | Lot | Attaques | État |
 |---|---|---|
 | 1 | Danse Pluie, Zénith, Tempête de Sable (+ Fatal-Foudre, Lance-Soleil, Synthèse, Aurore, Rayon Lune) | codé |
-| 2 | Clonage, Ténacité, Rune Protect | à faire |
+| 2 | Clonage, Ténacité, Rune Protect | codé |
 | 3 | Relais, Regard Noir, Requiem, Prescience, Roulade, Gigotage, Contre, Voile Miroir, Poursuite, Tour Rapide, Faux-Chage, Malédiction, Encore, Morphing, Conversion, Conversion 2, Lien du Destin, Clairvoyance, Verrouillage, Boost, Brume, Glas de Soin, Ronflement, Pouvoir Antique, Baston | à faire |
 
 ## 2. Lot 1 : la météo
@@ -53,3 +53,34 @@ parlent pas de la météo.
 Reportés (rendu) : aucun effet visuel de pluie, de soleil ni de sable sur le décor du combat
 pendant la météo (seuls les messages et l'effet de l'attaque le disent) ; pas d'indicateur de
 météo sur le HUD.
+
+## 3. Lot 2 : Clonage, Ténacité, Rune Protect
+
+Code : `game/battle/guard_rules.gd` (règles pures), `Battle._move_damage` (tous les dégâts
+directs d'une capacité adverse passent par là : coups, Riposte, Patience, dégâts fixes, K.O. en
+un coup), `Battle._make_substitute`, `Battle._endure`, `Battle._safeguarded`. Données : effets
+`substitute`, `endure`, `screen` « safeguard ». Tests : `tests/unit/test_battle_guards.gd`.
+
+Règles [D] :
+- Clonage : coûte ¼ des PV max (au moins 1), échoue avec un clone déjà là ou si les PV ne
+  dépassent pas ce prix ; le clone encaisse les dégâts directs des capacités adverses (au plus
+  ses PV, le surplus est perdu) et disparaît à 0 PV ou au changement de Pokémon ; il arrête les
+  effets adverses sur la cible : baisse de statistique, statut, confusion, Vampigraine,
+  apeurement, piège, Entrave ; une capacité de statut qui ne porte que ces effets échoue. Les
+  coups encaissés par le clone ne comptent ni pour Riposte, ni pour Patience, ni pour Frénésie.
+  La confusion (se frapper) et les dégâts de fin de tour touchent le Pokémon, pas le clone ;
+- Ténacité (priorité +4) : jusqu'à la fin du tour, un coup fatal d'une capacité laisse 1 PV
+  (aussi les dégâts fixes et le K.O. en un coup) ; la 2e d'affilée réussit 1 fois sur 3, la 3e
+  1 sur 9…, un raté remet la série à zéro ; pas contre le poison, le sable ni la confusion ;
+- Rune Protect : mur de 5 tours sur le camp (comme Protection) ; arrête les statuts durables et
+  la confusion infligés par l'adversaire ; une capacité de statut l'annonce, un effet secondaire
+  (Éclair, Flammèche) se tait ; la fatigue de Mania et Repos ne sont pas arrêtés ;
+- IA : pas de second clone, pas de Ténacité deux fois d'affilée, aucune capacité de statut sur
+  un clone qui l'arrêterait.
+
+Textes (écrits par Claude) : « {pokemon} crée un clone ! », « Le clone encaisse les dégâts à la
+place de {pokemon} ! », « Le clone de {pokemon} disparaît… », « {pokemon} se prépare à encaisser
+les coups ! », « {pokemon} tient bon ! », « {pokemon} est protégé(e) par Rune Protect ! ».
+
+Reportés (rendu) : le clone n'a pas d'image (le Pokémon reste affiché tel quel ; seuls les
+messages disent que le clone encaisse).

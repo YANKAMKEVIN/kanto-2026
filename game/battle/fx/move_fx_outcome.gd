@@ -32,7 +32,8 @@ const AFFECTING: Array[BattleEvent.Kind] = [
 	BattleEvent.Kind.RESTED, BattleEvent.Kind.HEALED, BattleEvent.Kind.SCREEN_STARTED,
 	BattleEvent.Kind.STATS_RESET, BattleEvent.Kind.FOCUSED, BattleEvent.Kind.TELEPORTED,
 	BattleEvent.Kind.SCARED_AWAY, BattleEvent.Kind.FORCED_OUT, BattleEvent.Kind.COINS_SCATTERED,
-	BattleEvent.Kind.WEATHER_STARTED,
+	BattleEvent.Kind.WEATHER_STARTED, BattleEvent.Kind.SUBSTITUTE_MADE,
+	BattleEvent.Kind.SUBSTITUTE_HIT, BattleEvent.Kind.ENDURE_SET,
 ]
 const UNCHANGED: Array[BattleEvent.Kind] = [
 	BattleEvent.Kind.STAT_UNCHANGED, BattleEvent.Kind.STATUS_UNCHANGED,

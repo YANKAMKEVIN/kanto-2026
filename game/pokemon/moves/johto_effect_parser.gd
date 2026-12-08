@@ -8,6 +8,8 @@ extends RefCounted
 const KEYS: Dictionary[MoveEffect.Kind, Array] = {
 	MoveEffect.Kind.WEATHER: ["kind", "weather"],
 	MoveEffect.Kind.WEATHER_ACCURACY: ["kind", "rain", "sun", "sandstorm"],
+	MoveEffect.Kind.SUBSTITUTE: ["kind"],
+	MoveEffect.Kind.ENDURE: ["kind"],
 }
 const _OPTIONAL: Array[String] = ["rain", "sun", "sandstorm"]
 

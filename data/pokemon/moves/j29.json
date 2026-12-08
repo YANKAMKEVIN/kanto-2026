@@ -30,9 +30,9 @@
 		"category": "status",
 		"accuracy": 0,
 		"pp": 10,
-		"pending_effects": [
-			"substitute"
+		"effects": [
+			{ "kind": "substitute" }
 		],
-		"description": "Le lanceur crée un clone en sacrifiant des PV. Sans effet dans le moteur actuel."
+		"description": "Le lanceur crée un clone avec un quart de ses PV. Le clone encaisse les attaques à sa place."
 	}
 }

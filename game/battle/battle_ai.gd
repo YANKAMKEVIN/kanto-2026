@@ -181,6 +181,9 @@ static func is_low(battler: Battler) -> bool:
 ## qui prendrait : [method StatusRules.can_inflict]).
 static func status_has_effect(move: MoveData, own: Battler, foe: Battler,
 		field: BattleField = null) -> bool:
+	# Johto, lot 2 : une capacité de statut que le clone adverse arrêterait échoue.
+	if foe.has_substitute() and GuardRules.substitute_blocks_move(move):
+		return false
 	for effect: MoveEffect in move.effects:
 		match effect.kind:
 			MoveEffect.Kind.STAT_STAGE:
@@ -237,6 +240,15 @@ static func status_has_effect(move: MoveData, own: Battler, foe: Battler,
 			MoveEffect.Kind.MIRROR:
 				# Jalon 30 : Mimique seulement si la cible a déjà lancé une capacité copiable [D].
 				if foe.last_move_id != &"" and foe.last_move_id != Battle.MIRROR_MOVE_ID:
+					return true
+			MoveEffect.Kind.SUBSTITUTE:
+				# Johto, lot 2 : pas de second clone, ni de clone qui coûterait ses derniers PV.
+				if not own.has_substitute() \
+						and own.pokemon.hp > GuardRules.substitute_cost(own.pokemon.max_hp()):
+					return true
+			MoveEffect.Kind.ENDURE:
+				# Ténacité : jamais deux fois d'affilée (la seconde rate le plus souvent) [D].
+				if own.endure_chain == 0:
 					return true
 			MoveEffect.Kind.WEATHER:
 				# Johto, lot 1 : jamais la météo déjà en cours (elle échouerait).

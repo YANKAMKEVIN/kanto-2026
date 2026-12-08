@@ -66,6 +66,9 @@ extends RefCounted
 ## FLUTE_PLAYED, ALL_WOKE : les messages seulement.
 ## Attaques de Johto, lot 1 : WEATHER_DAMAGED → DAMAGE (coup et barre), puis le message ;
 ## WEATHER_STARTED, WEATHER_CONTINUES, WEATHER_ENDED : le message seulement.
+## Lot 2 : SUBSTITUTE_MADE → HP (la barre du lanceur baisse, sans coup), puis le message ;
+## SUBSTITUTE_HIT, SUBSTITUTE_BROKE, ENDURE_SET, ENDURED, SAFEGUARDED : les messages seulement
+## (la barre de la cible ne bouge pas : le clone encaisse).
 ## Les phrases viennent de [BattleText] : rien n'est écrit ici.
 
 
@@ -172,7 +175,7 @@ static func beats(event: BattleEvent, texts: BattleText, data: PokemonData,
 		BattleEvent.Kind.WITHDRAWN, BattleEvent.Kind.FORCED_OUT:
 			result.append_array(messages)
 			result.append(BattleBeat.new(BattleBeat.Kind.WITHDRAW, event))
-		BattleEvent.Kind.DRAINED_HP, BattleEvent.Kind.HEALED:
+		BattleEvent.Kind.DRAINED_HP, BattleEvent.Kind.HEALED, BattleEvent.Kind.SUBSTITUTE_MADE:
 			result.append(BattleBeat.new(BattleBeat.Kind.HP, event))
 			result.append_array(messages)
 		BattleEvent.Kind.RESTED:
