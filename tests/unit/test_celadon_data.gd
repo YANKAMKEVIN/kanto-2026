@@ -94,7 +94,7 @@ const MOVES := {
 	&"stomp": ["Écrasement", &"normal", MoveData.Category.PHYSICAL, 65, 100, 20, []],
 	&"dizzy_punch": ["Uppercut", &"normal", MoveData.Category.PHYSICAL, 70, 100, 10, []],
 	&"acid_armor": ["Acidarmure", &"poison", MoveData.Category.STATUS, 0, 0, 20, []],
-	&"mist": ["Brume", &"ice", MoveData.Category.STATUS, 0, 0, 30, ["mist"]],
+	&"mist": ["Brume", &"ice", MoveData.Category.STATUS, 0, 0, 30, []],
 	# Bélier et Hurlement : ceux du J17, joués par le moteur depuis le J19 (effets de capacités).
 	&"take_down": ["Bélier", &"normal", MoveData.Category.PHYSICAL, 90, 85, 20, []],
 	&"roar": ["Hurlement", &"normal", MoveData.Category.STATUS, 0, 0, 20, []],

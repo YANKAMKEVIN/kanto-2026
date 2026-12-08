@@ -1853,8 +1853,8 @@ accordée par Kevin** (2026-10-20).
 210. Acidarmure : « Le corps se liquéfie et devient plus dur à frapper. Augmente beaucoup la
      Défense. »
 211. Bélier : « Une charge brutale qui blesse aussi le lanceur. Sans effet dans le moteur actuel. »
-212. Brume : « Un voile blanc qui protège des baisses de statistiques. Sans effet dans le moteur
-     actuel. »
+212. Brume : « Un voile blanc qui protège l'équipe des baisses de statistiques pendant cinq
+     tours. » (texte mis à jour quand l'effet a été codé, chantier des attaques de Johto, lot 3b)
 213. Hurlement (si le J17 ne l'a pas créée) : « Un cri qui fait fuir la cible. Sans effet dans le
      moteur actuel. »
 214. CT13 — Laser Glace : description de la capacité `ice_beam` existante (aucun texte nouveau).
