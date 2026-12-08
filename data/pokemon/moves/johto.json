@@ -67,8 +67,8 @@
 	"endure": {
 		"name": "Ténacité", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 10, "priority": 4,
-		"pending_effects": ["endure"],
-		"description": "Le lanceur tient bon, même sous un coup fatal. Sans effet dans le moteur actuel."
+		"effects": [{ "kind": "endure" }],
+		"description": "Le lanceur tient bon jusqu'à la fin du tour, même sous un coup fatal. Réussit de moins en moins si elle est répétée."
 	},
 	"false_swipe": {
 		"name": "Faux-Chage", "type": "normal", "category": "physical",
@@ -210,8 +210,8 @@
 	"safeguard": {
 		"name": "Rune Protect", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 25,
-		"pending_effects": ["safeguard"],
-		"description": "Un voile protège l'équipe des problèmes de statut pendant cinq tours. Sans effet dans le moteur actuel."
+		"effects": [{ "kind": "screen", "screen": "safeguard" }],
+		"description": "Un voile protège l'équipe des problèmes de statut et de la confusion pendant cinq tours."
 	},
 	"sandstorm": {
 		"name": "Tempête de Sable", "type": "rock", "category": "status",

@@ -60,6 +60,9 @@ extends RefCounted
 ## STATS_RESET → « haze ». Attaques de Johto, lot 1 : WEATHER_STARTED, WEATHER_CONTINUES,
 ## WEATHER_ENDED, WEATHER_DAMAGED → « weather_started_<météo> », « weather_continues_<météo> »,
 ## « weather_ended_<météo> », « weather_damaged_<météo> » ([member BattleEvent.weather]).
+## Lot 2 : SUBSTITUTE_MADE → « substitute_made » ; SUBSTITUTE_HIT → critique et efficacité comme
+## un DAMAGE, puis « substitute_hit » ; SUBSTITUTE_BROKE → « substitute_broke » ; ENDURE_SET →
+## « endure_set » ; ENDURED → « endured » ; SAFEGUARDED → « safeguarded » ({move} : Rune Protect).
 ## Jalon 19 : RECHARGING → « recharging » (Ultralaser) ; SCARED_AWAY → « scared_away »
 ## (Hurlement, combat sauvage) ; FORCED_OUT → « forced_out » (Hurlement contre un Dresseur, puis
 ## « sent_out_player » ou « sent_out_foe » du remplaçant).
@@ -190,6 +193,9 @@ const TEMPLATE_IDS: Array[StringName] = [
 	&"weather_continues_rain", &"weather_continues_sun", &"weather_continues_sandstorm",
 	&"weather_ended_rain", &"weather_ended_sun", &"weather_ended_sandstorm",
 	&"weather_damaged_sandstorm",
+	# Attaques de Johto, lot 2 : Clonage, Ténacité, Rune Protect.
+	&"substitute_made", &"substitute_hit", &"substitute_broke", &"endure_set", &"endured",
+	&"safeguarded",
 ]
 ## Entre deux gains de statistiques du bilan (« PV +2 · Attaque +1 »).
 const SUMMARY_SEPARATOR: String = " · "
@@ -514,6 +520,25 @@ func lines(event: BattleEvent, data: PokemonData, trainer: TrainerData = null) \
 				"foe" if event.side == BattleEvent.SideId.FOE else "player"]), event, data))
 		BattleEvent.Kind.STATS_RESET:
 			result.append(_fill(&"haze", event, data))
+		BattleEvent.Kind.SUBSTITUTE_HIT:
+			# Comme un DAMAGE (critique, efficacité), puis le clone qui encaisse.
+			if event.critical:
+				result.append(_fill(&"critical", event, data))
+			if event.effectiveness > 1.0:
+				result.append(_fill(&"super_effective", event, data))
+			elif event.effectiveness < 1.0:
+				result.append(_fill(&"not_very_effective", event, data))
+			result.append(_fill(&"substitute_hit", event, data))
+		BattleEvent.Kind.SUBSTITUTE_MADE:
+			result.append(_fill(&"substitute_made", event, data))
+		BattleEvent.Kind.SUBSTITUTE_BROKE:
+			result.append(_fill(&"substitute_broke", event, data))
+		BattleEvent.Kind.ENDURE_SET:
+			result.append(_fill(&"endure_set", event, data))
+		BattleEvent.Kind.ENDURED:
+			result.append(_fill(&"endured", event, data))
+		BattleEvent.Kind.SAFEGUARDED:
+			result.append(_fill(&"safeguarded", event, data))
 		BattleEvent.Kind.WEATHER_STARTED, BattleEvent.Kind.WEATHER_CONTINUES, \
 				BattleEvent.Kind.WEATHER_ENDED, BattleEvent.Kind.WEATHER_DAMAGED:
 			var weather_id := StringName("%s_%s" % [_WEATHER_PREFIXES[event.kind], event.weather])

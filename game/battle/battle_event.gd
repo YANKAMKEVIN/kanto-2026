@@ -179,6 +179,15 @@ extends RefCounted
 ## - WEATHER_ENDED : fin de tour, la météo s'arrête (camp PLAYER) ;
 ## - WEATHER_DAMAGED : fin de tour, la tempête de sable blesse le Pokémon ([member amount],
 ##   [member hp]) ; un K.O. suit le chemin habituel.
+## Attaques de Johto, lot 2 ([GuardRules]) :
+## - SUBSTITUTE_MADE : Clonage, le lanceur perd [member amount] PV ([member hp] d'après) ;
+## - SUBSTITUTE_HIT : à la place d'un DAMAGE, le clone de la cible encaisse [member amount] PV
+##   ([member effectiveness], [member critical] comme un DAMAGE ; le Pokémon ne perd rien) ;
+## - SUBSTITUTE_BROKE : juste après, le clone de la cible disparaît ;
+## - ENDURE_SET : Ténacité réussie ; ENDURED : juste après un DAMAGE fatal, la cible garde 1 PV ;
+## - SAFEGUARDED : Rune Protect ([member move_id]) arrête une capacité de statut adverse.
+## Rune Protect se lève et finit par SCREEN_STARTED / SCREEN_ENDED ([member move_id]
+## « safeguard »).
 ## Tous les autres événements sur un Pokémon portent dans [member status] son statut au moment
 ## de l'événement (SENT_OUT : la carte de PV l'affiche dès l'entrée ; FAINTED : toujours vide,
 ## le K.O. efface le statut).
@@ -209,6 +218,7 @@ enum Kind {
 	SAFARI_LEFT, SAFARI_NO_BALLS,
 	CRASHED,
 	WEATHER_STARTED, WEATHER_CONTINUES, WEATHER_ENDED, WEATHER_DAMAGED,
+	SUBSTITUTE_MADE, SUBSTITUTE_HIT, SUBSTITUTE_BROKE, ENDURE_SET, ENDURED, SAFEGUARDED,
 }
 enum SideId { PLAYER, FOE }
 

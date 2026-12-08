@@ -723,6 +723,8 @@ func _finish(outcome: Outcome, events: Array[BattleEvent]) -> void:
 func _end_turn(events: Array[BattleEvent]) -> void:
 	_player.active.flinched = false
 	_foe.active.flinched = false
+	_player.active.enduring = false
+	_foe.active.enduring = false
 	_weather_tick(events)
 	if _state == State.OVER:
 		return
@@ -913,6 +915,9 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 			return
 		move_id = move.id
 	user.raging = move.effect_of(MoveEffect.Kind.RAGE) != null
+	# Ténacité (Johto, lot 2) : la série de Ténacité s'arrête dès qu'il lance autre chose.
+	if move.effect_of(MoveEffect.Kind.ENDURE) == null:
+		user.endure_chain = 0
 	_advance_rampage(side, action, move, rampaging)
 	if not released and _start_charge(side, action, move, events):
 		return
@@ -922,6 +927,8 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 		return
 	if _misses_awake_target(move, side, target_side, events):
 		return
+	# Clonage (Johto, lot 2) : relevé avant le coup (un clone brisé protège encore de ses effets).
+	var shielded := target.has_substitute()
 	if move.is_damaging():
 		if not _strike(side, target_side, move, events):
 			_crash(move, side, events)
@@ -937,7 +944,12 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 		_append_missed(side, move_id, events)
 		_self_ko(move, side, target_side, events)
 		return
+	elif shielded and GuardRules.substitute_blocks_move(move):
+		_append_failed(side, move_id, events)
+		return
 	for effect: MoveEffect in move.effects:
+		if shielded and GuardRules.substitute_blocks(effect):
+			continue
 		_apply_effect(effect, move, side, target_side, events)
 	if _self_ko(move, side, target_side, events):
 		return
@@ -1008,12 +1020,9 @@ func _continue_bide(side: BattleSide, target_side: BattleSide, events: Array[Bat
 	if target.invulnerable:
 		events.append(_event(BattleEvent.Kind.DODGED, target_side))
 		return
-	var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
-	damage.move_id = BIDE_ID
-	damage.amount = target.pokemon.take_damage(mini(2 * stock, target.pokemon.hp))
-	damage.hp = target.pokemon.hp
-	events.append(damage)
-	_record_hit(target_side, damage.amount, null, events)
+	var damage := _move_damage(target_side, mini(2 * stock, target.pokemon.hp), BIDE_ID, events)
+	if damage.kind == BattleEvent.Kind.DAMAGE:
+		_record_hit(target_side, damage.amount, null, events)
 	if target.pokemon.is_fainted():
 		_faint(target_side, events)
 	_check_end(events)
@@ -1084,12 +1093,9 @@ func _counter(move: MoveData, side: BattleSide, target_side: BattleSide,
 			or not DamageCalc.accuracy_check(user, target, move, _rng, _field.weather):
 		_append_missed(side, move.id, events)
 		return false
-	var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
-	damage.move_id = move.id
-	damage.amount = target.pokemon.take_damage(2 * received)
-	damage.hp = target.pokemon.hp
-	events.append(damage)
-	_record_hit(target_side, damage.amount, move, events)
+	var damage := _move_damage(target_side, 2 * received, move.id, events)
+	if damage.kind == BattleEvent.Kind.DAMAGE:
+		_record_hit(target_side, damage.amount, move, events)
 	return true
 
 
@@ -1122,14 +1128,11 @@ func _strike(side: BattleSide, target_side: BattleSide, move: MoveData,
 		# Protection, Mur Lumière (passe systèmes 2) : dégâts ÷ 2, sauf coup critique.
 		if not result.critical and target_side.is_screened_from(move):
 			amount = maxi(amount / 2, 1)
-		var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
-		damage.move_id = move.id
-		damage.amount = target.pokemon.take_damage(amount)
-		damage.hp = target.pokemon.hp
+		var damage := _move_damage(target_side, amount, move.id, events)
 		damage.effectiveness = result.effectiveness
 		damage.critical = result.critical
-		events.append(damage)
-		_record_hit(target_side, damage.amount, move, events)
+		if damage.kind == BattleEvent.Kind.DAMAGE:
+			_record_hit(target_side, damage.amount, move, events)
 		_strike_damage += damage.amount
 		done += 1
 		_thaw_by_fire(move, target_side, events)
@@ -1222,13 +1225,13 @@ func _ohko(move: MoveData, target_side: BattleSide, events: Array[BattleEvent]) 
 	var target := target_side.active
 	if target.pokemon.is_fainted():
 		return
-	var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
-	damage.move_id = move.id
-	damage.amount = target.pokemon.take_damage(target.pokemon.hp)
-	damage.hp = target.pokemon.hp
-	events.append(damage)
+	var damage := _move_damage(target_side, target.pokemon.hp, move.id, events)
+	if damage.kind != BattleEvent.Kind.DAMAGE:
+		return
 	_record_hit(target_side, damage.amount, move, events)
-	events.append(_event(BattleEvent.Kind.OHKO, target_side))
+	# Ténacité (Johto, lot 2) : la cible a tenu, ce n'est pas un K.O. en un coup.
+	if target.pokemon.is_fainted():
+		events.append(_event(BattleEvent.Kind.OHKO, target_side))
 
 
 ## Une capacité Feu qui touche un Pokémon gelé le dégèle (STATUS_ENDED ; jalon 11).
@@ -1316,12 +1319,9 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 				amount = effect.amount
 			elif effect.mode == &"psywave":
 				amount = maxi(side.active.pokemon.level * _rng.range_int(50, 150) / 100, 1)
-			var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
-			damage.move_id = move_id
-			damage.amount = target.pokemon.take_damage(amount)
-			damage.hp = target.pokemon.hp
-			events.append(damage)
-			_record_hit(target_side, damage.amount, move, events)
+			var damage := _move_damage(target_side, amount, move_id, events)
+			if damage.kind == BattleEvent.Kind.DAMAGE:
+				_record_hit(target_side, damage.amount, move, events)
 		MoveEffect.Kind.HITS, MoveEffect.Kind.CHARGE:
 			pass
 		MoveEffect.Kind.BIDE:
@@ -1370,6 +1370,10 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 			_start_weather(effect, move, side, events)
 		MoveEffect.Kind.WEATHER_ACCURACY:
 			pass
+		MoveEffect.Kind.SUBSTITUTE:
+			_make_substitute(move, side, events)
+		MoveEffect.Kind.ENDURE:
+			_endure(move, side, events)
 
 
 ## Effet [code]confusion[/code] (jalon 11) sur le Pokémon de [param target_side] : comme un
@@ -1381,6 +1385,8 @@ func _confuse(effect: MoveEffect, move: MoveData, side: BattleSide, target_side:
 	if target.pokemon.is_fainted():
 		return
 	if effect.chance < 100 and _rng.roll(100) > effect.chance:
+		return
+	if _safeguarded(move, target_side, events):
 		return
 	if target.is_confused():
 		if not move.is_damaging():
@@ -1405,6 +1411,8 @@ func _inflict_status(effect: MoveEffect, move: MoveData, target_side: BattleSide
 	if target.pokemon.is_fainted():
 		return
 	if effect.chance < 100 and _rng.roll(100) > effect.chance:
+		return
+	if _safeguarded(move, target_side, events):
 		return
 	# Capacité de statut sans effet sur le type de la cible (Cage-Éclair sur Sol, jalon 11 [D]).
 	if not move.is_damaging() and not move.typeless \
@@ -2133,3 +2141,76 @@ func _weather_tick(events: Array[BattleEvent]) -> void:
 			_check_end(events)
 			if _state == State.OVER:
 				return
+
+
+# --- Attaques de Johto, lot 2 : Clonage, Ténacité, Rune Protect ([GuardRules]) ----------------
+
+## Dégâts directs [param amount] d'une capacité adverse sur le Pokémon de [param target_side]
+## (coups, Riposte, Patience, dégâts fixes, K.O. en un coup). Clone en place : il encaisse
+## (SUBSTITUTE_HIT, au plus ses PV ; SUBSTITUTE_BROKE s'il tombe), le Pokémon ne perd rien.
+## Sinon DAMAGE ; sous Ténacité, un coup fatal laisse 1 PV (DAMAGE, puis ENDURED). L'événement
+## rendu (DAMAGE ou SUBSTITUTE_HIT) est déjà dans [param events].
+func _move_damage(target_side: BattleSide, amount: int, move_id: StringName,
+		events: Array[BattleEvent]) -> BattleEvent:
+	var target := target_side.active
+	if target.has_substitute():
+		var hit := _event(BattleEvent.Kind.SUBSTITUTE_HIT, target_side)
+		hit.move_id = move_id
+		hit.amount = mini(amount, target.substitute_hp)
+		target.substitute_hp -= hit.amount
+		events.append(hit)
+		if target.substitute_hp <= 0:
+			target.substitute_hp = 0
+			events.append(_event(BattleEvent.Kind.SUBSTITUTE_BROKE, target_side))
+		return hit
+	var endured := target.enduring and amount >= target.pokemon.hp and target.pokemon.hp > 0
+	var damage := _event(BattleEvent.Kind.DAMAGE, target_side)
+	damage.move_id = move_id
+	damage.amount = target.pokemon.take_damage(target.pokemon.hp - 1 if endured else amount)
+	damage.hp = target.pokemon.hp
+	events.append(damage)
+	if endured:
+		events.append(_event(BattleEvent.Kind.ENDURED, target_side))
+	return damage
+
+
+## Clonage : le lanceur perd [method GuardRules.substitute_cost] PV, que le clone reçoit
+## (SUBSTITUTE_MADE) ; échoue (FAILED) s'il a déjà un clone ou trop peu de PV.
+func _make_substitute(move: MoveData, side: BattleSide, events: Array[BattleEvent]) -> void:
+	var user := side.active
+	var cost := GuardRules.substitute_cost(user.pokemon.max_hp())
+	if user.has_substitute() or user.pokemon.hp <= cost:
+		_append_failed(side, move.id, events)
+		return
+	user.substitute_hp = cost
+	var made := _event(BattleEvent.Kind.SUBSTITUTE_MADE, side)
+	made.amount = user.pokemon.take_damage(cost)
+	made.hp = user.pokemon.hp
+	events.append(made)
+
+
+## Ténacité : jusqu'à la fin du tour, un coup fatal laisse 1 PV (ENDURE_SET). Relancée d'affilée,
+## elle réussit de moins en moins ([method GuardRules.endure_holds] ; un tirage dès la 2e) ;
+## ratée : FAILED, et la série repart de zéro.
+func _endure(move: MoveData, side: BattleSide, events: Array[BattleEvent]) -> void:
+	var user := side.active
+	if not GuardRules.endure_holds(user.endure_chain, _rng):
+		user.endure_chain = 0
+		_append_failed(side, move.id, events)
+		return
+	user.endure_chain += 1
+	user.enduring = true
+	events.append(_event(BattleEvent.Kind.ENDURE_SET, side))
+
+
+## Rune Protect : le camp de [param target_side] est protégé des statuts et de la confusion
+## venus d'en face. Vrai si [param move] est arrêtée ; une capacité de statut l'annonce
+## (SAFEGUARDED), un effet secondaire se tait.
+func _safeguarded(move: MoveData, target_side: BattleSide, events: Array[BattleEvent]) -> bool:
+	if target_side.screen_turns(GuardRules.SAFEGUARD) <= 0:
+		return false
+	if not move.is_damaging():
+		var guarded := _event(BattleEvent.Kind.SAFEGUARDED, target_side)
+		guarded.move_id = GuardRules.SAFEGUARD
+		events.append(guarded)
+	return true

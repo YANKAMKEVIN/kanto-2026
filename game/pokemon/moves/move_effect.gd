@@ -106,6 +106,23 @@ extends RefCounted
 ## niveau. RAMPAGE : 2 ou 3 tours d'affilée imposés, puis le lanceur est confus (Mania, Danse
 ## Fleur). MIRROR : lance la dernière capacité de la cible (Mimique). Riposte, Pied Sauté et Pied
 ## Voltige (COUNTER, CRASH) : codés par le J27, pas ici.
+## Attaques de Johto, lot 1 (météo, `docs/tech/attaques-johto.md` §2, règles dans
+## [WeatherRules]) :
+## [codeblock]
+## { "kind": "weather", "weather": "rain" }
+## { "kind": "weather_accuracy", "rain": 0, "sun": 50 }
+## { "kind": "heal", "fraction": 0.5, "weather": true }
+## { "kind": "charge", "texts": "solar_beam", "instant_in": "sun" }
+## [/codeblock]
+## WEATHER : pose la météo [member weather] ([constant WeatherRules.WEATHERS]) pour
+## [constant WeatherRules.TURNS] tours ; échoue si elle est déjà là. WEATHER_ACCURACY : précision
+## de la capacité sous une météo ([member weather_accuracy] ; 0 = ne rate jamais). HEAL
+## « weather » ([member weather_heal]) : le soin dépend de la météo. CHARGE « instant_in »
+## ([member instant_in]) : sous cette météo, la capacité frappe sans charger ; sous une autre,
+## sa puissance est divisée par deux.
+## Attaques de Johto, lot 2 ([GuardRules]) : [code]{ "kind": "substitute" }[/code] (Clonage),
+## [code]{ "kind": "endure" }[/code] (Ténacité), [code]{ "kind": "screen", "screen":
+## "safeguard" }[/code] (Rune Protect).
 
 enum Kind {
 	STAT_STAGE, RECOIL, SEED, STATUS, CONFUSION, HITS, FLINCH, CRIT_UP, FIXED_DAMAGE, BIDE,
@@ -121,6 +138,8 @@ enum Kind {
 	METRONOME,
 	## Attaques de Johto, lot 1 : météo.
 	WEATHER, WEATHER_ACCURACY,
+	## Attaques de Johto, lot 2 : Clonage, Ténacité ([GuardRules]).
+	SUBSTITUTE, ENDURE,
 }
 enum Target { SELF, FOE }
 
@@ -142,6 +161,7 @@ const KIND_NAMES: Dictionary[String, Kind] = {
 	"rage": Kind.RAGE, "rampage": Kind.RAMPAGE, "mirror": Kind.MIRROR,
 	"metronome": Kind.METRONOME,
 	"weather": Kind.WEATHER, "weather_accuracy": Kind.WEATHER_ACCURACY,
+	"substitute": Kind.SUBSTITUTE, "endure": Kind.ENDURE,
 }
 ## RAMPAGE (jalon 30) : tours d'affilée, premier compris (Mania, Danse Fleur ; RB : 2 ou 3).
 const RAMPAGE_MIN_TURNS: int = 2
@@ -149,7 +169,8 @@ const RAMPAGE_MAX_TURNS: int = 3
 ## Modes de FIXED_DAMAGE.
 const FIXED_MODES: Array[StringName] = [&"half_hp", &"level", &"value", &"psywave"]
 ## SCREEN : murs connus (l'identifiant est aussi celui de la capacité).
-const SCREENS: Array[StringName] = [&"reflect", &"light_screen"]
+## Johto, lot 2 : « safeguard » (Rune Protect, [GuardRules]) protège des statuts, pas des dégâts.
+const SCREENS: Array[StringName] = [&"reflect", &"light_screen", &"safeguard"]
 ## SCREEN : durée en tours, tour du lancer compris [D, règle moderne].
 const SCREEN_TURNS: int = 5
 ## CRASH : PV perdus par défaut (Rouge/Bleu : toujours 1, jalon 27).
