@@ -12,6 +12,8 @@ extends Node
 
 ## JOH5 (T-29) : des Pokémon sont allés au Stockage au retour de l'équipe (drapeau de travail).
 const JOHTO_RETURN_STORED_FLAG: StringName = &"johto_return_stored"
+## Verrou du joueur pendant la cinématique d'éclosion ([method _try_hatch]).
+const HATCH_LOCK: StringName = &"egg_hatch"
 ## JOHP0 : P-31 (`data/dialogues/johp0.json`) et l'annonce du Stockage.
 const AWAKENING_LINES: StringName = &"stones_awakening_line"
 const AWAKENING_STORED: StringName = &"stones_awakening_stored"
@@ -300,18 +302,42 @@ func _on_player_moved_for_bond(_cell: Vector2i) -> void:
 	_try_hatch()
 
 
-## Joue l'éclosion du premier œuf prêt si la partie est stable : l'œuf devient un Pokémon
-## (origine « egg », Pokédex vu et capturé), le dialogue le nomme, autosave.
+## Joue l'éclosion du premier œuf prêt si la partie est stable (2026-12-08, demande de Kevin :
+## une cinématique comme pour une évolution). Joueur bloqué ([constant HATCH_LOCK]), écran
+## d'évolution en mode œuf ([method EvolutionDirector.play_hatch]) : l'œuf tremble, flash, le
+## Pokémon apparaît ; les données éclosent au flash ([method EggRules.hatch] : origine « egg »,
+## Pokédex vu et capturé). Puis retour au monde, compagnon mis à jour, autosave. Sans écran
+## (outils), l'ancien dialogue [constant EggRules.HATCH_DIALOGUE] nomme le Pokémon.
 func _try_hatch() -> void:
 	if _pending_hatch.is_empty() or not _boot.is_stable() or _boot.get_menu_director().is_open():
 		return
 	var egg: Pokemon = _pending_hatch.pop_front()
-	if GameState.party.index_of(egg) < 0 \
-			or not EggRules.hatch(egg, GameState, _boot.current_map_id()):
+	var index := GameState.party.index_of(egg)
+	var evolutions := _boot.get_evolution_director()
+	if index < 0 or not egg.is_egg() or evolutions == null or evolutions.is_playing():
 		return
-	_hatch_tokens = {DialogueTokens.POKEMON: egg.display_name(_boot.get_pokemon_data())}
+	var map := _boot.current_map_id()
+	var hatcher := func() -> bool: return EggRules.hatch(egg, GameState, map)
+	if evolutions.get_screen() == null:
+		if not hatcher.call():
+			return
+		_hatch_tokens = {DialogueTokens.POKEMON: egg.display_name(_boot.get_pokemon_data())}
+		_boot.get_companion_controller().refresh()
+		if not _boot.get_dialogue_runner().play(EggRules.HATCH_DIALOGUE, null,
+				SceneRouter.get_current_map()):
+			push_error("Boot : le dialogue de l'éclosion n'a pas été joué")
+		_boot.request_autosave("éclosion")
+		return
+	var player := _boot.get_player()
+	player.set_input_enabled(false, HATCH_LOCK)
+	_boot.refresh_controls()
+	evolutions.speed_scale = _boot.get_battle_director().speed_scale
+	var hatched := await evolutions.play_hatch(index, GameState.party, hatcher)
+	if is_instance_valid(player):
+		player.set_input_enabled(true, HATCH_LOCK)
 	_boot.get_companion_controller().refresh()
-	if not _boot.get_dialogue_runner().play(EggRules.HATCH_DIALOGUE, null,
-			SceneRouter.get_current_map()):
-		push_error("Boot : le dialogue de l'éclosion n'a pas été joué")
-	_boot.request_autosave("éclosion")
+	_boot.refresh_controls()
+	if hatched:
+		_boot.request_autosave("éclosion")
+	# Un second œuf prêt au même pas éclot à la suite.
+	_try_hatch()

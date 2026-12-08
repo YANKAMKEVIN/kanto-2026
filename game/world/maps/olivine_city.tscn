@@ -4913,6 +4913,10 @@ modulate = Color(1, 0.93, 0.8, 1)
 position = Vector2(1008, 3168)
 footprint = Array[Vector2i]([])
 
+[node name="Sprite" parent="JohAmbDecals/SeaCaveMouth" index="0" unique_id=1934017117]
+region_enabled = true
+region_rect = Rect2(0, 0, 251.52, 200)
+
 [node name="Entities" type="Node2D" parent="." unique_id=1230779810]
 unique_name_in_owner = true
 y_sort_enabled = true
@@ -7521,3 +7525,5 @@ z_as_relative = false
 position = Vector2(4368, 3120)
 script = ExtResource("15_bhrcn")
 glow_type = &"night_lamp"
+
+[editable path="JohAmbDecals/SeaCaveMouth"]

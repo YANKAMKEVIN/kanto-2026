@@ -30,6 +30,10 @@ extends CanvasLayer
 ## combat). Chaque attente minutée est un Tween (temps simulé dans les tests) ; l'attente d'un
 ## toucher n'a pas de durée. Rien n'est écrit dans la partie par l'écran, aucun texte de jeu
 ## n'y est composé : tout vient de [EvolutionView].
+## Éclosion ([member EvolutionView.hatch], dossier JOH-01 §7) : la même scène, l'œuf peint
+## ([method MenuArt.egg]) au centre ; pendant la transformation il tremble de plus en plus vite et
+## fort ([method hatch_wobble]) puis blanchit, sans alternance de silhouettes ni ARRÊTER ; le
+## flash révèle le Pokémon.
 ## Jalon 11 (dossier 14 §7) : séquence courte (≈ 6 s, jetons EVOLUTION_*) ; toucher l'écran de la
 ## présentation à la consigne la joue ×2 ([method rush]) ; ARRÊTER reste un bouton à part.
 
@@ -309,6 +313,11 @@ func is_showing_new_form() -> bool:
 
 
 ## Part de blanc posée sur l'image (0 = couleurs, 1 = silhouette).
+## Inclinaison actuelle du Pokémon (l'œuf qui tremble pendant une éclosion ; 0 sinon).
+func get_art_rotation() -> float:
+	return _art.rotation
+
+
 func get_whiteness() -> float:
 	return _white
 
@@ -342,6 +351,20 @@ static func swap_phase(progress: float) -> float:
 	return start * t + b * t * t * t
 
 
+## Inclinaison de l'œuf (radians) à l'avancement [param progress] d'une éclosion : une
+## secousse dont l'amplitude et la fréquence montent ensemble ; 0 au début et au terme.
+static func hatch_wobble(progress: float) -> float:
+	var p := clampf(progress, 0.0, 1.0)
+	if p >= 1.0:
+		return 0.0
+	var total := UiTokens.EVOLUTION_TRANSFORM
+	var f0 := UiTokens.HATCH_WOBBLE_FREQ_START
+	var f1 := UiTokens.HATCH_WOBBLE_FREQ_END
+	# Phase = intégrale d'une fréquence qui monte linéairement de f0 à f1.
+	var cycles := total * (f0 * p + (f1 - f0) * p * p * 0.5)
+	return UiTokens.HATCH_WOBBLE_ANGLE * p * sin(TAU * cycles)
+
+
 ## Vrai si la nouvelle espèce est montrée à l'avancement [param progress] (bascules impaires ;
 ## toujours elle au terme).
 static func shows_new_form(progress: float) -> bool:
@@ -357,6 +380,7 @@ func _enter() -> void:
 	_show_form(false)
 	_set_white(0.0)
 	_art.scale = Vector2.ONE
+	_art.rotation = 0.0
 	_art.modulate.a = 0.0
 	_art.position.y = _art_top + UiTokens.EVOLUTION_ENTER_RISE
 	var enter := UiTokens.EVOLUTION_ENTER
@@ -379,6 +403,9 @@ func _enter() -> void:
 
 ## Avancement [param p] (0 → 1) de la transformation : tout l'état visuel en découle.
 func _apply_progress(p: float) -> void:
+	if _view != null and _view.hatch:
+		_apply_hatch_progress(p)
+		return
 	var seconds := p * UiTokens.EVOLUTION_TRANSFORM
 	var white := clampf(seconds / UiTokens.EVOLUTION_TO_SILHOUETTE, 0.0, 1.0)
 	_set_white(white * white * (3.0 - 2.0 * white))
@@ -388,6 +415,24 @@ func _apply_progress(p: float) -> void:
 	if phase >= 1.0 and p < 1.0:
 		pop = pow(1.0 - fposmod(phase, 1.0), 3.0)
 	_art.scale = Vector2.ONE * (1.0 + UiTokens.EVOLUTION_SWAP_POP * pop)
+	var lift := p * p
+	_glow.modulate.a = lerpf(UiTokens.EVOLUTION_GLOW_CALM, UiTokens.EVOLUTION_GLOW_PEAK, lift)
+	_glow.scale = Vector2.ONE * lerpf(1.0, GLOW_GROW, lift)
+	_rays.modulate.a = UiTokens.EVOLUTION_RAY_ALPHA_PEAK * p
+	_ray_spin = lerpf(UiTokens.EVOLUTION_RAY_SPIN, UiTokens.EVOLUTION_RAY_SPIN_PEAK, lift)
+	_motes.speed_scale = lerpf(1.0, UiTokens.EVOLUTION_MOTE_RUSH, lift) * _rush
+
+
+## Avancement [param p] d'une éclosion : l'œuf reste l'œuf (le Pokémon n'apparaît qu'au flash),
+## tremble, puis blanchit à partir de [constant UiTokens.HATCH_WHITE_FROM] ; halo, rayons et
+## poussières montent comme pour une évolution.
+func _apply_hatch_progress(p: float) -> void:
+	var white := clampf((p - UiTokens.HATCH_WHITE_FROM) / (1.0 - UiTokens.HATCH_WHITE_FROM),
+		0.0, 1.0)
+	_set_white(white * white * (3.0 - 2.0 * white))
+	_show_form(p >= 1.0)
+	_art.rotation = hatch_wobble(p)
+	_art.scale = Vector2.ONE
 	var lift := p * p
 	_glow.modulate.a = lerpf(UiTokens.EVOLUTION_GLOW_CALM, UiTokens.EVOLUTION_GLOW_PEAK, lift)
 	_glow.scale = Vector2.ONE * lerpf(1.0, GLOW_GROW, lift)
@@ -428,6 +473,7 @@ func _at_flash_peak() -> void:
 	_show_form(true)
 	_set_white(1.0)
 	_art.scale = Vector2.ONE
+	_art.rotation = 0.0
 	_rays.modulate.a = 0.0
 	_ray_spin = UiTokens.EVOLUTION_RAY_SPIN
 	_glow.scale = Vector2.ONE
@@ -704,7 +750,9 @@ func _show_form(new_form: bool) -> void:
 func _set_species() -> void:
 	var from_dex := _view.from_dex if _view != null else 0
 	var into_dex := _view.into_dex if _view != null else 0
-	_fill_stack(_from_stack, PokedexArt.portrait(from_dex))
+	var from_art := MenuArt.egg() if _view != null and _view.hatch \
+		else PokedexArt.portrait(from_dex)
+	_fill_stack(_from_stack, from_art)
 	_fill_stack(_into_stack, PokedexArt.portrait(into_dex))
 
 
@@ -732,6 +780,7 @@ func _reset_stage() -> void:
 	_root.modulate.a = 1.0
 	_art.modulate.a = 0.0
 	_art.scale = Vector2.ONE
+	_art.rotation = 0.0
 	_art.position.y = _art_top
 	_shadow.modulate.a = 0.0
 	_glow.modulate.a = 0.0

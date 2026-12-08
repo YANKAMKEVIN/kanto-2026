@@ -128,14 +128,15 @@ func _play_one(candidate: EvolutionCandidate, party: Party, screen: EvolutionScr
 		# même rang, même identifiant).
 		var applied: Dictionary = candidate.applier.call()
 		if applied.is_empty() or applied.get("pokemon") == null:
-			push_error("EvolutionDirector : échange local refusé (place %d)"
-				% candidate.party_index)
+			if not candidate.hatch:
+				push_error("EvolutionDirector : échange local refusé (place %d)"
+					% candidate.party_index)
 			cancelled = true
 		else:
 			pokemon = applied["pokemon"]
 			moves = applied.get("moves", moves)
 			_last_applied = true
-			if _state != null:
+			if _state != null and not candidate.hatch:
 				_state.record_evolved(candidate.into)
 			evolution_applied.emit(candidate.party_index, candidate.into)
 	elif not cancelled:
@@ -169,6 +170,13 @@ func make_view(candidate: EvolutionCandidate, pokemon: Pokemon) -> EvolutionView
 	view.from_dex = from.dex if from != null else 0
 	view.into_dex = into.dex if into != null else 0
 	view.cancellable = candidate.cancellable
+	view.hatch = candidate.hatch
+	if candidate.hatch:
+		# L'œuf ne révèle rien avant d'éclore (EggRules) : ni nom ni artwork de l'espèce.
+		view.pokemon_name = EggRules.NAME
+		view.from_name = EggRules.NAME
+		view.from_dex = 0
+		view.cancellable = false
 	if _texts != null:
 		# Le nom est celui d'avant l'évolution ; {species} lit l'espèce de l'événement.
 		var event := BattleEvent.new(BattleEvent.Kind.BATTLE_STARTED, BattleEvent.SideId.PLAYER)
@@ -177,8 +185,10 @@ func make_view(candidate: EvolutionCandidate, pokemon: Pokemon) -> EvolutionView
 		event.party_index = candidate.party_index
 		event.level = pokemon.level
 		event.species_id = candidate.into
-		view.started_text = _texts.line_for(&"evolution_started", event, _data)
-		view.finished_text = _texts.line_for(&"evolution_finished", event, _data)
+		view.started_text = _texts.line_for(
+			&"egg_hatch_started" if candidate.hatch else &"evolution_started", event, _data)
+		view.finished_text = _texts.line_for(
+			&"egg_hatch_finished" if candidate.hatch else &"evolution_finished", event, _data)
 		view.cancelled_text = _texts.line_for(&"evolution_cancelled", event, _data)
 		view.stop_label = _texts.get_template(&"evolution_stop")
 		view.continue_text = _texts.get_template(&"summary_continue")
@@ -200,6 +210,9 @@ func _teach(pokemon: Pokemon, party_index: int, move_id: StringName,
 ## Journal de QA (builds debug) : « [qa] évolution Chenipan → Chrysacier (faite) ».
 static func _log(view: EvolutionView, cancelled: bool) -> void:
 	if not OS.is_debug_build():
+		return
+	if view.hatch:
+		print("[qa] éclosion : %s" % view.into_name)
 		return
 	print("[qa] évolution %s → %s (%s)" % [view.from_name, view.into_name,
 		"annulée" if cancelled else "faite"])
@@ -233,6 +246,29 @@ func play_trade(candidate: EvolutionCandidate, party: Party, applier: Callable) 
 	trade.cancellable = false
 	trade.applier = applier
 	var list: Array[EvolutionCandidate] = [trade]
+	_last_applied = false
+	await play(list, party)
+	return _last_applied
+
+
+## Coroutine : éclosion de l'œuf à la place [param party_index] de [param party], jouée sur
+## l'écran d'évolution (dossier JOH-01 §7, « scène d'éclosion ») : l'œuf peint tremble de plus en
+## plus fort, flash, puis le Pokémon apparaît, son nom, la phrase et le toucher. **Non annulable.**
+## [param hatcher] (`func() -> bool`) fait l'éclosion des données ([method EggRules.hatch]) au
+## moment du flash ; aucune capacité n'est proposée (l'œuf a déjà celles de son niveau). Vrai si
+## l'éclosion a été appliquée. Sans écran : appliquée sans attendre.
+func play_hatch(party_index: int, party: Party, hatcher: Callable) -> bool:
+	var egg := party.get_at(party_index) if party != null else null
+	if egg == null or not egg.is_egg() or not hatcher.is_valid():
+		return false
+	var candidate := EvolutionCandidate.new(party_index, egg.species_id, egg.species_id)
+	candidate.hatch = true
+	candidate.cancellable = false
+	candidate.applier = func() -> Dictionary:
+		if not bool(hatcher.call()):
+			return {}
+		return {"pokemon": egg, "moves": [] as Array[StringName]}
+	var list: Array[EvolutionCandidate] = [candidate]
 	_last_applied = false
 	await play(list, party)
 	return _last_applied

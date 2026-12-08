@@ -180,6 +180,8 @@
 		"bide_broken": { "text": "La patience de {pokemon} est rompue !" },
 		"evolution_started": { "text": "Quoi ? {pokemon} évolue !" },
 		"evolution_finished": { "text": "Félicitations ! {pokemon} a évolué en {species} !" },
+		"egg_hatch_started": { "text": "Hein ? L'Œuf bouge !" },
+		"egg_hatch_finished": { "text": "L'Œuf a éclos ! C'est un {species} !" },
 		"evolution_cancelled": { "text": "Hein ? {pokemon} n'évolue plus." },
 		"evolution_stop": { "text": "ARRÊTER" },
 		"drain_hp": { "text": "{pokemon} récupère des PV !" },

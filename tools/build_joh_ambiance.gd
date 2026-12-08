@@ -581,9 +581,11 @@ func _build(map_id: StringName) -> void:
 	Neige.clouds(root, spec)
 	var glows := _night_lights(root, counts.get("glows", []) as Array, spec["panes"])
 	kit.call(&"discard")
+	for kept: String in (preload("res://tools/instance_overrides.gd")).keep(root):
+		print("  réglages d'instance gardés : %s" % kept)
 	var packed := PackedScene.new()
 	var err := packed.pack(root)
-	if err == OK:
+	if err == OK and not OS.get_cmdline_user_args().has("--dry"):
 		err = ResourceSaver.save(packed, path)
 	print("%s : %s (planches %d, bord de falaise %d, paroi %d dont %d rognés / %d retirés, "
 		% [map_id, error_string(err), planks, edges, paroi, cropped.x, cropped.y]
@@ -725,6 +727,11 @@ func _place_mouth(kit: Object, decals: Node2D, column: int = OLI_MOUTH_COLUMN,
 	var keep := clampf(right * TILE - left, TILE, size.x)
 	sprite.region_enabled = true
 	sprite.region_rect = Rect2(0.0, 0.0, keep, size.y)
+	# La découpe vit sur un enfant d'instance : sans « enfants modifiables », elle n'était pas
+	# enregistrée et la roche couvrait la case praticable devant la bouche (signalé par Kevin
+	# sur S24 le 2026-12-08, Irisia).
+	if mouth.owner != null:
+		mouth.owner.set_editable_instance(mouth, true)
 	# Pierre grise de la bouche réchauffée vers le beige de la paroi de la série 12 [D].
 	mouth.modulate = OLI_MOUTH_TINT
 

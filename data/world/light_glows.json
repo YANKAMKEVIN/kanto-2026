@@ -13,6 +13,7 @@
 		"sconce": { "color": "#ffa24a", "radius": 2.5, "alpha": 0.3, "flicker": 0.12 },
 		"candle": { "color": "#ffd9a0", "radius": 2.4, "alpha": 0.2, "flicker": 0.06 },
 		"purified": { "color": "#f0f2ff", "radius": 3.0, "alpha": 0.10, "flicker": 0.0 },
-		"neon": { "color": "#ff46b4", "radius": 3.2, "alpha": 0.2, "flicker": 0.2 }
+		"neon": { "color": "#ff46b4", "radius": 3.2, "alpha": 0.2, "flicker": 0.2 },
+		"valve": { "color": "#4cbcff", "radius": 1.4, "alpha": 0.42, "flicker": 0.3, "blend": "mix" }
 	}
 }

@@ -19,6 +19,10 @@ var item_id: StringName = &""
 ## `func() -> Dictionary` : `{pokemon, moves}` (l'individu évolué, désormais dans l'équipe, et
 ## les capacités à proposer), ou un dictionnaire vide si rien n'a changé. Invalide : par défaut.
 var applier: Callable
+## Éclosion d'un œuf ([method EvolutionDirector.play_hatch]) : même mise en scène qu'une
+## évolution, mais l'espèce ne change pas ; l'écran montre l'œuf peint puis le Pokémon, et le
+## Pokédex ne compte aucune évolution.
+var hatch: bool = false
 
 
 func _init(index: int = -1, from: StringName = &"", target: StringName = &"") -> void:

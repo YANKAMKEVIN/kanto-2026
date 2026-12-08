@@ -1484,6 +1484,13 @@ const EVOLUTION_SWAP_START := 0.45
 const EVOLUTION_SWAP_END := 0.045
 ## Petit grossissement à chaque bascule de silhouette (fraction de la taille).
 const EVOLUTION_SWAP_POP := 0.06
+## Éclosion (EvolutionScreen, [member EvolutionView.hatch]) [D] : l'œuf tremble pendant toute la
+## transformation, de plus en plus vite et fort ; inclinaison au plus fort (radians), fréquences
+## des secousses au début et à la fin (par seconde), avancement où l'œuf blanchit (0 → 1).
+const HATCH_WOBBLE_ANGLE := 0.22
+const HATCH_WOBBLE_FREQ_START := 1.4
+const HATCH_WOBBLE_FREQ_END := 7.0
+const HATCH_WHITE_FROM := 0.6
 ## Flash : montée puis retombée (total FLASH), opacité au sommet ; « Réduire les flashs ».
 const EVOLUTION_FLASH := 0.3
 const EVOLUTION_FLASH_RISE := 0.08
