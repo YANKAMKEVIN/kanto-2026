@@ -136,7 +136,7 @@ var _encounter_library: EncounterLibrary
 var _zones := ZoneLibrary.new()
 var _dex := PokedexLibrary.new()
 var _map_illustration := MapIllustration.new()
-## JOH0 : l'illustration provisoire de Johto (page Johto de la Carte).
+## Illustration peinte de Johto (page Johto de la Carte), posée le 2026-12-08.
 var _map_illustration_johto := MapIllustration.new()
 const JOHTO_MAP_AREAS: String = "res://assets/ui/map/johto_placeholder_areas.json"
 var _moments := MomentLibrary.new()

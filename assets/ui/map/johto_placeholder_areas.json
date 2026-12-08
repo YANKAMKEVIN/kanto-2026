@@ -1,297 +1,297 @@
 {
-	"_comment": "Rectangles [x, y, w, h] des zones de Johto sur assets/ui/map/johto_placeholder.webp (1586x992, image PROVISOIRE dessinee par tools/make_johto_map_placeholder.py au JOH0 d'apres la geographie du dossier JOH-00 §3 ; refaite en phase DA). Seule la geometrie vit ici ; l'identite des zones est dans data/world/zones.json.",
+	"_comment": "Rectangles [x, y, w, h] des zones de Johto sur assets/ui/map/johto_placeholder.webp (1777x992, illustration peinte posée par tools/art/carte_johto/poser_carte.py d'après tools/art/carte_johto/guide_disposition.png et le style de la carte de Kanto). Seule la géométrie vit ici ; l'identité des zones est dans data/world/zones.json.",
 	"image": "res://assets/ui/map/johto_placeholder.webp",
 	"image_size": [
-		1586,
+		1777,
 		992
 	],
 	"zones": {
-		"sea_cave": {
+		"cianwood_city": {
 			"area": [
-				200,
-				640,
-				200,
-				90
-			]
-		},
-		"olivine_city": {
-			"area": [
-				200,
-				485,
-				200,
-				110
-			]
-		},
-		"route_40": {
-			"area": [
-				60,
-				560,
-				120,
-				110
-			]
-		},
-		"route_41": {
-			"area": [
-				40,
-				700,
-				160,
-				120
-			]
-		},
-		"whirl_islands": {
-			"area": [
-				60,
-				840,
-				120,
-				90
-			]
-		},
-		"ecruteak_city": {
-			"area": [
-				460,
-				195,
-				200,
-				110
-			]
-		},
-		"goldenrod_city": {
-			"area": [
-				780,
-				465,
-				200,
-				110
-			]
-		},
-		"azalea_town": {
-			"area": [
-				780,
-				785,
-				200,
-				110
-			]
-		},
-		"mahogany_town": {
-			"area": [
-				1220,
-				195,
-				200,
-				110
-			]
-		},
-		"route_39": {
-			"area": [
-				260,
-				400,
-				120,
-				85
-			]
-		},
-		"route_38": {
-			"area": [
-				400,
-				300,
-				110,
-				90
-			]
-		},
-		"burned_tower": {
-			"area": [
-				460,
-				110,
-				200,
-				80
-			]
-		},
-		"route_42": {
-			"area": [
-				670,
-				220,
-				540,
-				60
-			]
-		},
-		"route_43": {
-			"area": [
-				1290,
-				110,
-				80,
-				80
-			]
-		},
-		"lake_of_rage": {
-			"area": [
-				1230,
-				5,
-				220,
-				100
-			]
-		},
-		"mahogany_hideout": {
-			"area": [
-				1220,
-				310,
-				200,
-				80
-			]
-		},
-		"route_37": {
-			"area": [
-				500,
-				310,
-				110,
-				80
-			]
-		},
-		"ruins_of_alph": {
-			"area": [
-				650,
-				405,
-				100,
-				60
-			]
-		},
-		"route_36": {
-			"area": [
-				610,
-				330,
-				170,
-				70
-			]
-		},
-		"route_35": {
-			"area": [
-				820,
-				395,
-				110,
-				70
-			]
-		},
-		"goldenrod_underground": {
-			"area": [
-				990,
-				520,
-				90,
-				45
-			]
-		},
-		"route_34": {
-			"area": [
-				835,
-				580,
-				90,
-				100
-			]
-		},
-		"ilex_forest": {
-			"area": [
-				825,
-				685,
-				110,
-				95
-			]
-		},
-		"slowpoke_well": {
-			"area": [
-				985,
-				795,
-				70,
-				60
-			]
-		},
-		"goldenrod_radio_tower": {
-			"area": [
-				780,
-				390,
-				200,
-				60
-			]
-		},
-		"bell_tower_woods": {
-			"area": [
-				540,
-				90,
-				90,
-				90
-			]
-		},
-		"bell_tower": {
-			"area": [
-				640,
-				90,
-				80,
-				90
-			]
-		},
-		"silver_trail": {
-			"area": [
-				1190,
-				90,
-				130,
-				60
-			]
-		},
-		"mt_silver": {
-			"area": [
-				960,
-				20,
-				220,
-				100
-			]
-		},
-		"mt_silver_summit": {
-			"area": [
-				1190,
-				20,
-				130,
-				60
-			]
-		},
-		"route_28": {
-			"area": [
-				700,
-				30,
-				240,
-				70
-			]
-		},
-		"goeland_deck": {
-			"area": [
-				20,
-				500,
-				170,
-				50
+				39,
+				375,
+				213,
+				150
 			]
 		},
 		"tide_cave": {
 			"area": [
-				20,
-				310,
-				170,
-				70
+				45,
+				325,
+				201,
+				48
 			]
 		},
-		"cianwood_city": {
+		"goeland_deck": {
 			"area": [
-				0,
-				385,
-				200,
+				146,
+				480,
+				89,
+				75
+			]
+		},
+		"route_40": {
+			"area": [
+				230,
+				560,
+				95,
+				100
+			]
+		},
+		"route_41": {
+			"area": [
+				90,
+				680,
+				213,
 				110
 			]
 		},
-		"dragons_den": {
+		"whirl_islands": {
 			"area": [
-				1400,
-				530,
-				170,
+				73,
+				795,
+				213,
+				150
+			]
+		},
+		"olivine_city": {
+			"area": [
+				331,
+				450,
+				190,
+				215
+			]
+		},
+		"sea_cave": {
+			"area": [
+				583,
+				690,
+				134,
+				75
+			]
+		},
+		"route_39": {
+			"area": [
+				527,
+				520,
+				151,
 				70
+			]
+		},
+		"route_38": {
+			"area": [
+				611,
+				325,
+				100,
+				85
+			]
+		},
+		"ecruteak_city": {
+			"area": [
+				566,
+				190,
+				213,
+				130
+			]
+		},
+		"burned_tower": {
+			"area": [
+				700,
+				100,
+				84,
+				120
+			]
+		},
+		"bell_tower": {
+			"area": [
+				574,
+				95,
+				78,
+				120
+			]
+		},
+		"bell_tower_woods": {
+			"area": [
+				375,
+				175,
+				152,
+				135
+			]
+		},
+		"route_37": {
+			"area": [
+				672,
+				400,
+				101,
+				65
+			]
+		},
+		"ruins_of_alph": {
+			"area": [
+				773,
+				410,
+				101,
+				70
+			]
+		},
+		"route_36": {
+			"area": [
+				784,
+				370,
+				191,
+				40
+			]
+		},
+		"route_35": {
+			"area": [
+				840,
+				485,
+				79,
+				80
+			]
+		},
+		"goldenrod_city": {
+			"area": [
+				913,
+				465,
+				207,
+				165
+			]
+		},
+		"goldenrod_radio_tower": {
+			"area": [
+				980,
+				325,
+				79,
+				135
+			]
+		},
+		"goldenrod_underground": {
+			"area": [
+				1126,
+				535,
+				84,
+				50
+			]
+		},
+		"route_34": {
+			"area": [
+				969,
+				635,
+				95,
+				150
+			]
+		},
+		"ilex_forest": {
+			"area": [
+				751,
+				640,
+				213,
+				260
+			]
+		},
+		"azalea_town": {
+			"area": [
+				947,
+				800,
+				157,
+				105
+			]
+		},
+		"slowpoke_well": {
+			"area": [
+				1109,
+				775,
+				101,
+				115
+			]
+		},
+		"route_42": {
+			"area": [
+				784,
+				245,
+				667,
+				45
+			]
+		},
+		"mahogany_town": {
+			"area": [
+				1457,
+				225,
+				140,
+				85
+			]
+		},
+		"route_43": {
+			"area": [
+				1501,
+				115,
+				68,
+				110
+			]
+		},
+		"lake_of_rage": {
+			"area": [
+				1429,
+				15,
+				235,
+				105
+			]
+		},
+		"mahogany_hideout": {
+			"area": [
+				1468,
+				335,
+				101,
+				80
+			]
+		},
+		"route_28": {
+			"area": [
+				885,
+				0,
+				95,
+				115
+			]
+		},
+		"mt_silver": {
+			"area": [
+				986,
+				25,
+				218,
+				120
+			]
+		},
+		"mt_silver_summit": {
+			"area": [
+				1210,
+				5,
+				146,
+				75
+			]
+		},
+		"silver_trail": {
+			"area": [
+				1104,
+				150,
+				168,
+				75
 			]
 		},
 		"blackthorn_city": {
 			"area": [
-				1384,
-				415,
-				200,
-				110
+				1563,
+				495,
+				196,
+				150
+			]
+		},
+		"dragons_den": {
+			"area": [
+				1563,
+				660,
+				123,
+				75
 			]
 		}
 	}
