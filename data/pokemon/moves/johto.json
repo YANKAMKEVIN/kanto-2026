@@ -13,8 +13,8 @@
 	"baton_pass": {
 		"name": "Relais", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 40,
-		"pending_effects": ["baton_pass"],
-		"description": "Le lanceur cède sa place en transmettant ses changements de statistiques. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "baton_pass"}],
+		"description": "Le lanceur cède sa place à un équipier en lui transmettant ses changements de statistiques."
 	},
 	"beat_up": {
 		"name": "Baston", "type": "dark", "category": "physical",
@@ -31,8 +31,8 @@
 	"conversion_2": {
 		"name": "Conversion 2", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 30,
-		"pending_effects": ["conversion_2"],
-		"description": "Le lanceur prend un type qui résiste à la dernière attaque reçue. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "conversion_2"}],
+		"description": "Le lanceur prend un type qui résiste à la dernière attaque lancée par la cible."
 	},
 	"cotton_spore": {
 		"name": "Spore Coton", "type": "grass", "category": "status",
@@ -49,20 +49,20 @@
 	"curse": {
 		"name": "Malédiction", "type": "ghost", "category": "status",
 		"accuracy": 0, "pp": 10,
-		"pending_effects": ["curse"],
-		"description": "Un sort lourd de conséquences, qui varie selon le type du lanceur. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "curse"}],
+		"description": "Un sort qui varie selon le type du lanceur. Spectre : il sacrifie la moitié de ses PV pour maudire la cible. Autre type : Vitesse en baisse, Attaque et Défense en hausse."
 	},
 	"destiny_bond": {
 		"name": "Lien du Destin", "type": "ghost", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["destiny_bond"],
-		"description": "Si le lanceur tombe K.O., il entraîne son adversaire avec lui. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "destiny_bond"}],
+		"description": "Si le lanceur tombe K.O. avant sa prochaine action, il entraîne son adversaire avec lui."
 	},
 	"encore": {
 		"name": "Encore", "type": "normal", "category": "status",
 		"accuracy": 100, "pp": 5,
-		"pending_effects": ["encore"],
-		"description": "Le lanceur force la cible à répéter sa dernière capacité. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "encore"}],
+		"description": "Le lanceur force la cible à répéter sa dernière capacité pendant trois tours."
 	},
 	"endure": {
 		"name": "Ténacité", "type": "normal", "category": "status",
@@ -108,8 +108,8 @@
 	"heal_bell": {
 		"name": "Glas de Soin", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["heal_bell"],
-		"description": "Une cloche apaisante soigne les problèmes de statut de l'équipe. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "heal_bell"}],
+		"description": "Une cloche apaisante soigne les problèmes de statut de toute l'équipe."
 	},
 	"lock_on": {
 		"name": "Verrouillage", "type": "normal", "category": "status",
@@ -120,8 +120,8 @@
 	"mean_look": {
 		"name": "Regard Noir", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["mean_look"],
-		"description": "Un regard qui empêche la cible de s'enfuir. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "mean_look"}],
+		"description": "Un regard noir qui empêche la cible de fuir ou d'être changée."
 	},
 	"megahorn": {
 		"name": "Mégacorne", "type": "bug", "category": "physical",
@@ -161,14 +161,14 @@
 	"perish_song": {
 		"name": "Requiem", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 5,
-		"pending_effects": ["perish_song"],
-		"description": "Un chant funèbre : au bout de trois tours, tout Pokémon qui l'a entendu tombe K.O. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "perish_song"}],
+		"description": "Un chant funèbre : au bout de trois tours, tout Pokémon qui l'a entendu tombe K.O., sauf s'il quitte le terrain."
 	},
 	"psych_up": {
 		"name": "Boost", "type": "normal", "category": "status",
 		"accuracy": 0, "pp": 10,
-		"pending_effects": ["psych_up"],
-		"description": "Le lanceur copie les changements de statistiques de la cible. Sans effet dans le moteur actuel."
+		"effects": [{"kind": "psych_up"}],
+		"description": "Le lanceur copie les changements de statistiques de la cible."
 	},
 	"pursuit": {
 		"name": "Poursuite", "type": "dark", "category": "physical",

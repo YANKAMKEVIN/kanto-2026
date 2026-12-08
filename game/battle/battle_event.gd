@@ -194,6 +194,21 @@ extends RefCounted
 ## - FORESEEN : Prescience lancée (camp du lanceur) ; FUTURE_HIT : la vision frappe le Pokémon en
 ##   jeu de ce camp (les dégâts suivent : DAMAGE ou SUBSTITUTE_HIT) ;
 ## - LOCKED_ON : Verrouillage (camp du lanceur) ; IDENTIFIED : Clairvoyance (camp de la cible).
+## Attaques de Johto, lot 3b :
+## - TRANSFORMED : Morphing ([member species_id] : l'espèce imitée, pas celle du lanceur) ;
+## - TYPE_CHANGED : Conversion 1 et 2 ([member types] : les nouveaux types) ;
+## - ESCAPE_BLOCKED : Regard Noir (camp de la cible) ;
+## - PERISH_STARTED : Requiem (camp du lanceur) ; PERISH_COUNT : fin de tour, compte restant
+##   ([member amount], 0 : le Pokémon tombe, FAINTED suit) ;
+## - CURSE_PAID : un Spectre paie Malédiction ([member amount], [member hp]) ; CURSED : la cible
+##   est maudite ; CURSE_DAMAGED : fin de tour, ¼ des PV perdus ([member amount], [member hp]) ;
+## - ENCORED, ENCORE_ENDED : Encore ([member move_id] : la capacité imposée) ;
+## - DESTINY_BOND_SET : Lien du Destin ; DESTINY_BOND_TOOK : le Pokémon lié tombe et entraîne son
+##   adversaire (DAMAGE « destiny_bond » sur celui-ci, puis les FAINTED) ;
+## - STATS_COPIED : Boost ; BELL_RANG : Glas de Soin (puis un STATUS_CURED par Pokémon soigné,
+##   [member on_field] : en jeu) ; BATON_PASSED : Relais (puis SENT_OUT du suivant).
+## Brume (et Défense Spéc.) : SCREEN_STARTED / SCREEN_ENDED « mist » ; une baisse arrêtée par une
+## capacité de statut : SAFEGUARDED « mist ».
 ## Tous les autres événements sur un Pokémon portent dans [member status] son statut au moment
 ## de l'événement (SENT_OUT : la carte de PV l'affiche dès l'entrée ; FAINTED : toujours vide,
 ## le K.O. efface le statut).
@@ -226,6 +241,9 @@ enum Kind {
 	WEATHER_STARTED, WEATHER_CONTINUES, WEATHER_ENDED, WEATHER_DAMAGED,
 	SUBSTITUTE_MADE, SUBSTITUTE_HIT, SUBSTITUTE_BROKE, ENDURE_SET, ENDURED, SAFEGUARDED,
 	BINDING_FREED, FORESEEN, FUTURE_HIT, LOCKED_ON, IDENTIFIED,
+	TRANSFORMED, TYPE_CHANGED, ESCAPE_BLOCKED, PERISH_STARTED, PERISH_COUNT, CURSE_PAID, CURSED,
+	CURSE_DAMAGED, ENCORED, ENCORE_ENDED, DESTINY_BOND_SET, DESTINY_BOND_TOOK, STATS_COPIED,
+	BELL_RANG, BATON_PASSED,
 }
 enum SideId { PLAYER, FOE }
 
@@ -282,6 +300,8 @@ var on_field: bool = false
 var revealed: bool = false
 ## WEATHER_* (attaques de Johto, lot 1) : la météo ([constant WeatherRules.WEATHERS]).
 var weather: StringName = &""
+## TYPE_CHANGED (Johto, lot 3b) : les nouveaux types du Pokémon.
+var types: Array[StringName] = []
 
 
 func _init(event_kind: Kind = Kind.BATTLE_STARTED, event_side: SideId = SideId.PLAYER) -> void:
@@ -301,5 +321,5 @@ func to_dict() -> Dictionary:
 		"exp_points_to": exp_points_to, "exp_points_need": exp_points_need,
 		"stat_gains": stat_gains, "healed": healed, "healed_hp": healed_hp,
 		"item": item_id, "item_name": item_name, "shake": shake, "status": status,
-		"disguised": disguised, "weather": weather,
+		"disguised": disguised, "weather": weather, "types": types,
 	}

@@ -63,7 +63,9 @@ extends RefCounted
 ## Lot 2 : SUBSTITUTE_MADE → « substitute_made » ; SUBSTITUTE_HIT → critique et efficacité comme
 ## un DAMAGE, puis « substitute_hit » ; SUBSTITUTE_BROKE → « substitute_broke » ; ENDURE_SET →
 ## « endure_set » ; ENDURED → « endured » ; SAFEGUARDED → « safeguarded » ({move} : Rune Protect).
-## Lot 3a : BINDING_FREED, FORESEEN, FUTURE_HIT, LOCKED_ON, IDENTIFIED → [constant _JOHTO_TEMPLATES].
+## Lots 3a et 3b (Tour Rapide, Prescience, Verrouillage, Clairvoyance, Morphing, Conversion,
+## Regard Noir, Requiem, Malédiction, Encore, Lien du Destin, Boost, Glas de Soin, Relais) : une
+## phrase par événement, [constant _JOHTO_TEMPLATES] ({type} : les types de TYPE_CHANGED).
 ## Jalon 19 : RECHARGING → « recharging » (Ultralaser) ; SCARED_AWAY → « scared_away »
 ## (Hurlement, combat sauvage) ; FORCED_OUT → « forced_out » (Hurlement contre un Dresseur, puis
 ## « sent_out_player » ou « sent_out_foe » du remplaçant).
@@ -199,12 +201,16 @@ const TEMPLATE_IDS: Array[StringName] = [
 	&"safeguarded",
 	# Attaques de Johto, lot 3a : Tour Rapide, Prescience, Verrouillage, Clairvoyance.
 	&"binding_freed", &"foreseen", &"future_hit", &"locked_on", &"identified",
+	# Lot 3b : états qui durent et relais.
+	&"transformed", &"type_changed", &"escape_blocked", &"perish_started", &"perish_count",
+	&"curse_paid", &"cursed", &"curse_damaged", &"encored", &"encore_ended", &"destiny_bond_set",
+	&"destiny_bond_took", &"stats_copied", &"bell_rang", &"baton_passed",
 ]
 ## Entre deux gains de statistiques du bilan (« PV +2 · Attaque +1 »).
 const SUMMARY_SEPARATOR: String = " · "
 const PLACEHOLDERS: Array[String] = [
 	"pokemon", "de_pokemon", "move", "trainer", "stat", "level", "exp", "old_move", "item",
-	"amount", "money", "species", "player",
+	"amount", "money", "species", "player", "type",
 ]
 ## Prénom du joueur ({player}, jalon 20) quand [member token_values] n'en donne aucun.
 const PLAYER_FALLBACK: String = "Le Dresseur"
@@ -234,6 +240,21 @@ const _JOHTO_TEMPLATES: Dictionary[BattleEvent.Kind, StringName] = {
 	BattleEvent.Kind.FUTURE_HIT: &"future_hit",
 	BattleEvent.Kind.LOCKED_ON: &"locked_on",
 	BattleEvent.Kind.IDENTIFIED: &"identified",
+	BattleEvent.Kind.TRANSFORMED: &"transformed",
+	BattleEvent.Kind.TYPE_CHANGED: &"type_changed",
+	BattleEvent.Kind.ESCAPE_BLOCKED: &"escape_blocked",
+	BattleEvent.Kind.PERISH_STARTED: &"perish_started",
+	BattleEvent.Kind.PERISH_COUNT: &"perish_count",
+	BattleEvent.Kind.CURSE_PAID: &"curse_paid",
+	BattleEvent.Kind.CURSED: &"cursed",
+	BattleEvent.Kind.CURSE_DAMAGED: &"curse_damaged",
+	BattleEvent.Kind.ENCORED: &"encored",
+	BattleEvent.Kind.ENCORE_ENDED: &"encore_ended",
+	BattleEvent.Kind.DESTINY_BOND_SET: &"destiny_bond_set",
+	BattleEvent.Kind.DESTINY_BOND_TOOK: &"destiny_bond_took",
+	BattleEvent.Kind.STATS_COPIED: &"stats_copied",
+	BattleEvent.Kind.BELL_RANG: &"bell_rang",
+	BattleEvent.Kind.BATON_PASSED: &"baton_passed",
 }
 ## J23 : modèle de chaque événement de la rencontre Safari.
 const _SAFARI_TEMPLATES: Dictionary[BattleEvent.Kind, StringName] = {
@@ -382,6 +403,9 @@ func lines(event: BattleEvent, data: PokemonData, trainer: TrainerData = null) \
 		-> PackedStringArray:
 	var result := PackedStringArray()
 	var foe := event.side == BattleEvent.SideId.FOE
+	if _JOHTO_TEMPLATES.has(event.kind):
+		result.append(_fill(_JOHTO_TEMPLATES[event.kind], event, data))
+		return result
 	match event.kind:
 		BattleEvent.Kind.BATTLE_STARTED:
 			var wanted_start := trainer == null or trainer.start_message
@@ -550,9 +574,6 @@ func lines(event: BattleEvent, data: PokemonData, trainer: TrainerData = null) \
 			result.append(_fill(&"endured", event, data))
 		BattleEvent.Kind.SAFEGUARDED:
 			result.append(_fill(&"safeguarded", event, data))
-		BattleEvent.Kind.BINDING_FREED, BattleEvent.Kind.FORESEEN, BattleEvent.Kind.FUTURE_HIT, \
-				BattleEvent.Kind.LOCKED_ON, BattleEvent.Kind.IDENTIFIED:
-			result.append(_fill(_JOHTO_TEMPLATES[event.kind], event, data))
 		BattleEvent.Kind.WEATHER_STARTED, BattleEvent.Kind.WEATHER_CONTINUES, \
 				BattleEvent.Kind.WEATHER_ENDED, BattleEvent.Kind.WEATHER_DAMAGED:
 			var weather_id := StringName("%s_%s" % [_WEATHER_PREFIXES[event.kind], event.weather])
@@ -679,7 +700,16 @@ func _fill(id: StringName, event: BattleEvent, data: PokemonData,
 		"item": event.item_name,
 		"amount": event.amount,
 		"player": player_name(),
+		"type": _type_names(event.types, data),
 	})
+
+
+## Noms affichés de [param types] (« Feu », « Spectre / Poison ») ; vide sans type.
+static func _type_names(types: Array[StringName], data: PokemonData) -> String:
+	var names: PackedStringArray = []
+	for type: StringName in types:
+		names.append(data.get_type_chart().get_type_name(type))
+	return " / ".join(names)
 
 
 ## Prénom du joueur ({player}) : la valeur « player » de [member token_values], sinon

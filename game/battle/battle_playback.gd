@@ -69,6 +69,9 @@ extends RefCounted
 ## Lot 2 : SUBSTITUTE_MADE → HP (la barre du lanceur baisse, sans coup), puis le message ;
 ## SUBSTITUTE_HIT, SUBSTITUTE_BROKE, ENDURE_SET, ENDURED, SAFEGUARDED : les messages seulement
 ## (la barre de la cible ne bouge pas : le clone encaisse).
+## Lot 3b : TRANSFORMED → TRANSFORM (l'image de l'espèce imitée), puis le message ; CURSE_PAID,
+## CURSE_DAMAGED → DAMAGE, puis le message ; PERISH_COUNT → le message, puis HP (la barre tombe à
+## 0 au dernier compte) ; BATON_PASSED comme WITHDRAWN ; les autres : les messages seulement.
 ## Les phrases viennent de [BattleText] : rien n'est écrit ici.
 
 
@@ -172,7 +175,7 @@ static func beats(event: BattleEvent, texts: BattleText, data: PokemonData,
 				BattleEvent.Kind.SAFARI_FLED:
 			result.append(BattleBeat.new(BattleBeat.Kind.VANISH, event))
 			result.append_array(messages)
-		BattleEvent.Kind.WITHDRAWN, BattleEvent.Kind.FORCED_OUT:
+		BattleEvent.Kind.WITHDRAWN, BattleEvent.Kind.FORCED_OUT, BattleEvent.Kind.BATON_PASSED:
 			result.append_array(messages)
 			result.append(BattleBeat.new(BattleBeat.Kind.WITHDRAW, event))
 		BattleEvent.Kind.DRAINED_HP, BattleEvent.Kind.HEALED, BattleEvent.Kind.SUBSTITUTE_MADE:
@@ -183,9 +186,16 @@ static func beats(event: BattleEvent, texts: BattleText, data: PokemonData,
 			result.append(BattleBeat.new(BattleBeat.Kind.STATUS_TAG, event))
 			result.append_array(messages)
 		BattleEvent.Kind.TRAP_DAMAGED, BattleEvent.Kind.SELF_KO, \
-				BattleEvent.Kind.WEATHER_DAMAGED:
+				BattleEvent.Kind.WEATHER_DAMAGED, BattleEvent.Kind.CURSE_PAID, \
+				BattleEvent.Kind.CURSE_DAMAGED:
 			result.append(BattleBeat.new(BattleBeat.Kind.DAMAGE, event))
 			result.append_array(messages)
+		BattleEvent.Kind.TRANSFORMED:
+			result.append(BattleBeat.new(BattleBeat.Kind.TRANSFORM, event))
+			result.append_array(messages)
+		BattleEvent.Kind.PERISH_COUNT:
+			result.append_array(messages)
+			result.append(BattleBeat.new(BattleBeat.Kind.HP, event))
 		_:
 			result.append_array(messages)
 	return result

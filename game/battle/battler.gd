@@ -88,6 +88,23 @@ var rollout_slot: int = -1
 var rollout_streak: int = 0
 var lock_on_target: Battler = null
 var identified: bool = false
+## Capacités jouées en combat : celles du Pokémon (même tableau : les PP dépensés sont les
+## siens), ou, après Morphing (Johto, lot 3b), des copies à [constant JohtoStateRules.TRANSFORM_PP]
+## PP qui disparaissent avec le [Battler]. Lire les capacités du combat ici, jamais dans
+## [member Pokemon.moves].
+var moves: Array[MoveSlot] = []
+## Attaques de Johto, lot 3b ([JohtoStateRules] ; jamais sauvegardé, perdu au changement sauf
+## Relais) : Morphing (espèce imitée, &"" = aucune ; statistiques copiées, PV exclus), Regard Noir
+## (le [Battler] qui retient ce Pokémon), compte de Requiem (0 = aucun), Malédiction, Encore
+## (emplacement imposé, −1 = aucun ; fins de tour restantes) et Lien du Destin.
+var transformed_into: StringName = &""
+var stat_override: Dictionary[StringName, int] = {}
+var escape_source: Battler = null
+var perish_count: int = 0
+var cursed: bool = false
+var encore_slot: int = -1
+var encore_turns: int = 0
+var destiny_bond: bool = false
 var _stages: Dictionary[StringName, int] = {}
 
 @warning_ignore_start("integer_division")
@@ -95,6 +112,7 @@ var _stages: Dictionary[StringName, int] = {}
 
 func _init(in_battle: Pokemon, species_types: Array[StringName]) -> void:
 	pokemon = in_battle
+	moves = in_battle.moves
 	types = species_types.duplicate()
 	reset_stages()
 
@@ -127,7 +145,8 @@ func effective_stat(stat: StringName, ignore_drops: bool = false,
 	var stage := get_stage(stat)
 	if (ignore_drops and stage < 0) or (ignore_boosts and stage > 0):
 		stage = 0
-	return pokemon.stats.get(stat, 0) * maxi(2, 2 + stage) / maxi(2, 2 - stage)
+	var base: int = stat_override.get(stat, pokemon.stats.get(stat, 0))
+	return base * maxi(2, 2 + stage) / maxi(2, 2 - stage)
 
 
 ## Vrai si le Pokémon est en pleine Patience (son action est imposée).
@@ -176,7 +195,7 @@ func locked_slot() -> int:
 ## (jalon 11) ou de charge (jalon 14, [method is_charging]), ou piège (Ligotage, Claquoir…
 ## jalon 12, [method is_trapped]). Lu par l'IA qui change de Pokémon ([AiSwitchRule], jalon 13).
 func is_locked() -> bool:
-	return is_action_locked() or is_trapped()
+	return is_action_locked() or is_trapped() or escape_source != null
 
 
 ## Vrai si un clone (Clonage) protège le Pokémon.
@@ -206,8 +225,14 @@ func has_any_type(type_ids: Array[StringName]) -> bool:
 ## vide = Lutte.
 func usable_moves() -> Array[int]:
 	var result: Array[int] = []
-	for i: int in pokemon.moves.size():
-		if pokemon.moves[i].pp > 0 and i != disabled_slot:
+	# Encore (Johto, lot 3b) : seule la capacité imposée reste, tant qu'elle a des PP.
+	if is_encored():
+		if encore_slot < moves.size() and moves[encore_slot].pp > 0 \
+				and encore_slot != disabled_slot:
+			result.append(encore_slot)
+		return result
+	for i: int in moves.size():
+		if moves[i].pp > 0 and i != disabled_slot:
 			result.append(i)
 	return result
 
@@ -278,3 +303,56 @@ func clear_rollout() -> void:
 ## [method JohtoMoveRules.defending_types]).
 func types_against(move_type: StringName) -> Array[StringName]:
 	return JohtoMoveRules.defending_types(types, move_type, identified)
+
+
+## Vrai si Encore impose une capacité (Johto, lot 3b).
+func is_encored() -> bool:
+	return encore_slot >= 0
+
+
+## Lève Encore.
+func clear_encore() -> void:
+	encore_slot = -1
+	encore_turns = 0
+
+
+## Vrai si le Pokémon a pris l'apparence d'un autre (Morphing).
+func is_transformed() -> bool:
+	return transformed_into != &""
+
+
+## Morphing : le Pokémon prend l'espèce [param species], les types, les statistiques (sauf les
+## PV), les niveaux et les capacités de [param model] (copies à
+## [constant JohtoStateRules.TRANSFORM_PP] PP au plus). [member Pokemon.moves] ne change pas.
+func transform_into(model: Battler, species: StringName) -> void:
+	transformed_into = species
+	types = model.types.duplicate()
+	stat_override.clear()
+	for stat: StringName in model.pokemon.stats:
+		if stat != &"hp":
+			stat_override[stat] = model.stat_override.get(stat, model.pokemon.stats[stat])
+	copy_stages_from(model)
+	var copies: Array[MoveSlot] = []
+	for slot: MoveSlot in model.moves:
+		var pp := mini(slot.max_pp, JohtoStateRules.TRANSFORM_PP)
+		copies.append(MoveSlot.new(slot.move_id, pp))
+	moves = copies
+
+
+## Boost, Morphing : les niveaux de statistiques de [param other], tous.
+func copy_stages_from(other: Battler) -> void:
+	for stat: StringName in MoveEffect.STAGE_STATS:
+		_stages[stat] = other.get_stage(stat)
+
+
+## Relais (Johto, lot 3b) : ce Pokémon qui entre reprend de [param old] les niveaux, la
+## confusion, Puissance, la graine, le clone, le compte de Requiem, la Malédiction et Regard Noir.
+func inherit_baton(old: Battler) -> void:
+	copy_stages_from(old)
+	confusion_turns = old.confusion_turns
+	focused = old.focused
+	seed_fraction = old.seed_fraction
+	substitute_hp = old.substitute_hp
+	perish_count = old.perish_count
+	cursed = old.cursed
+	escape_source = old.escape_source

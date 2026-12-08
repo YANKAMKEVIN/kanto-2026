@@ -22,6 +22,17 @@ const KEYS: Dictionary[MoveEffect.Kind, Array] = {
 	MoveEffect.Kind.MIRROR_COAT: ["kind"],
 	MoveEffect.Kind.LOCK_ON: ["kind"],
 	MoveEffect.Kind.FORESIGHT: ["kind"],
+	MoveEffect.Kind.TRANSFORM: ["kind"],
+	MoveEffect.Kind.CONVERSION: ["kind"],
+	MoveEffect.Kind.CONVERSION_2: ["kind"],
+	MoveEffect.Kind.MEAN_LOOK: ["kind"],
+	MoveEffect.Kind.PERISH_SONG: ["kind"],
+	MoveEffect.Kind.CURSE: ["kind"],
+	MoveEffect.Kind.ENCORE: ["kind"],
+	MoveEffect.Kind.DESTINY_BOND: ["kind"],
+	MoveEffect.Kind.PSYCH_UP: ["kind"],
+	MoveEffect.Kind.HEAL_BELL: ["kind"],
+	MoveEffect.Kind.BATON_PASS: ["kind"],
 }
 const _OPTIONAL: Array[String] = ["rain", "sun", "sandstorm"]
 

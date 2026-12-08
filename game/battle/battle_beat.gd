@@ -66,6 +66,8 @@ enum Kind {
 	CONFUSION,
 	HP,
 	BURROW, SURFACE, VANISH,
+	## Johto, lot 3b : Morphing, le Pokémon prend l'image de l'espèce imitée.
+	TRANSFORM,
 }
 
 var kind: Kind = Kind.MESSAGE

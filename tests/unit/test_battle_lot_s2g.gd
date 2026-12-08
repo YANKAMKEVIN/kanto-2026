@@ -61,7 +61,7 @@ func test_bad_values_are_refused() -> void:
 	var data := PokemonData.new()
 	assert_false(data.add_moves_from_dict({"x": {"name": "X", "type": "normal",
 		"category": "status", "accuracy": 0, "pp": 5, "description": "x",
-		"effects": [{"kind": "screen", "screen": "mist"}]}}, "test"))
+		"effects": [{"kind": "screen", "screen": "fog"}]}}, "test"))
 	assert_push_error("screen")
 	assert_false(data.add_moves_from_dict({"y": {"name": "Y", "type": "normal",
 		"category": "physical", "power": 50, "accuracy": 100, "pp": 5, "description": "y",

@@ -212,6 +212,9 @@ var _field: BattleField = BattleField.new()
 var _sure_hit: bool = false
 ## Johto, lot 3a : la capacité en cours frappe un Pokémon qui s'en va (Poursuite).
 var _pursuing: bool = false
+## Johto, lot 3b : place de l'équipe choisie pour Relais par l'action en cours (−1 : la première
+## apte pour le joueur, au hasard pour l'adversaire).
+var _baton_target: int = -1
 
 
 ## [param rules] : les règles du combat ([BattleRules]) ; null = comportement du 4B (combat
@@ -595,7 +598,8 @@ func _battle_item(action: BattleAction) -> ItemData:
 ## Objet de combat [param item] sur le Pokémon actif du joueur (jalon 20, joué avant les
 ## capacités, aucun tirage propre) : Poupée Poké → ITEM_ESCAPE puis BATTLE_ENDED (FLED), sans
 ## tour adverse ; objet X → BATTLE_ITEM_USED, STAT_CHANGED (ou STAT_UNCHANGED au plafond) ;
-## Muscle + → BATTLE_ITEM_USED, FOCUSED (ou FAILED, déjà concentré) ; puis l'adversaire joue.
+## Muscle + → BATTLE_ITEM_USED, FOCUSED (ou FAILED, déjà concentré) ; Défense Spéc. (Johto, lot
+## 3b) → BATTLE_ITEM_USED, SCREEN_STARTED « mist » (ou FAILED) ; puis l'adversaire joue.
 func _use_battle_item(item: ItemData, events: Array[BattleEvent]) -> void:
 	if item.battle_use == ItemData.BATTLE_USE_ESCAPE:
 		var escape := _event(BattleEvent.Kind.ITEM_ESCAPE, _player)
@@ -617,6 +621,15 @@ func _use_battle_item(item: ItemData, events: Array[BattleEvent]) -> void:
 		changed.stages = applied if applied != 0 else item.battle_stages
 		changed.stage = active.get_stage(item.battle_stat)
 		events.append(changed)
+	elif item.battle_use == ItemData.BATTLE_USE_MIST:
+		# Défense Spéc. (Johto, lot 3b) : la Brume sur l'équipe du joueur ; déjà là : FAILED.
+		if _player.screen_turns(JohtoStateRules.MIST) > 0:
+			_append_failed(_player, &"", events)
+		else:
+			_player.screens[JohtoStateRules.MIST] = MoveEffect.SCREEN_TURNS
+			var started := _event(BattleEvent.Kind.SCREEN_STARTED, _player)
+			started.move_id = JohtoStateRules.MIST
+			events.append(started)
 	elif item.battle_use == ItemData.BATTLE_USE_CRIT_UP:
 		if active.focused:
 			_append_failed(_player, &"", events)
@@ -702,7 +715,7 @@ func _restrain_force_out(action: BattleAction) -> BattleAction:
 		return action
 	var pokemon := _foe.active.pokemon
 	var species := _data.get_species(pokemon.species_id)
-	var move := _data.get_move(pokemon.moves[action.move_index].move_id)
+	var move := _data.get_move(_foe.active.moves[action.move_index].move_id)
 	if species == null or species.catch_rate > LEGEND_CATCH_RATE or move == null \
 			or move.effect_of(MoveEffect.Kind.FORCE_SWITCH) == null:
 		return action
@@ -766,8 +779,15 @@ func _end_turn(events: Array[BattleEvent]) -> void:
 		_trap_damage(side, events)
 		if _state == State.OVER:
 			return
+		_curse_damage(side, events)
+		if _state == State.OVER:
+			return
 		_disable_countdown(side, events)
+		_encore_countdown(side, events)
 		_screen_countdown(side, events)
+	_perish_countdown(events)
+	if _state == State.OVER:
+		return
 	if _foe.active.pokemon.is_fainted():
 		_send_out(_foe, events)
 	if _player.active.pokemon.is_fainted():
@@ -864,7 +884,7 @@ func _priority(side: BattleSide, action: BattleAction) -> int:
 func _move_id(side: BattleSide, action: BattleAction) -> StringName:
 	if action.move_index == BattleAction.STRUGGLE:
 		return STRUGGLE_ID
-	return side.active.pokemon.moves[action.move_index].move_id
+	return side.active.moves[action.move_index].move_id
 
 
 func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]) -> void:
@@ -875,6 +895,9 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 	if side == _player and _rules != null and _rules.ghost:
 		_ghost_scare(side, events)
 		return
+	# Encore (Johto, lot 3b) : la capacité imposée remplace celle choisie plus tôt dans le tour.
+	action = _encored(side, action)
+	_baton_target = action.target
 	var user := side.active
 	var target_side := _foe if side == _player else _player
 	var target := target_side.active
@@ -916,7 +939,7 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 	if action.move_index == BattleAction.STRUGGLE:
 		used.pp = -1
 	else:
-		var slot := user.pokemon.moves[action.move_index]
+		var slot := user.moves[action.move_index]
 		if not released and not rampaging and not rolling:
 			slot.use()
 		used.pp = slot.pp
@@ -939,6 +962,8 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 		called.pp = -1
 		events.append(called)
 	user.last_move_id = move_id
+	# Lien du Destin (Johto, lot 3b) : il ne tient que jusqu'à la capacité suivante du lanceur.
+	user.destiny_bond = false
 	# Mimique (jalon 30) : la capacité devient celle que la cible a lancée en dernier.
 	if move.effect_of(MoveEffect.Kind.MIRROR) != null:
 		move = _mirrored_move(side, target_side, move, used, events)
@@ -1002,6 +1027,7 @@ func _execute(side: BattleSide, action: BattleAction, events: Array[BattleEvent]
 		_apply_effect(effect, move, side, target_side, events)
 	if _self_ko(move, side, target_side, events):
 		return
+	_destiny_bond(side, target, events)
 	if target.pokemon.is_fainted():
 		_faint(target_side, events)
 	if user.pokemon.is_fainted():
@@ -1345,6 +1371,8 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 				return
 			if effect.chance < 100 and _rng.roll(100) > effect.chance:
 				return
+			if _misted(effect, move, affected_side, events):
+				return
 			var applied := affected.change_stage(effect.stat, effect.stages)
 			var kind := BattleEvent.Kind.STAT_CHANGED if applied != 0 \
 				else BattleEvent.Kind.STAT_UNCHANGED
@@ -1402,7 +1430,7 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 			var user := side.active
 			user.clear_bide()
 			user.bide_stage = 1
-			user.bide_slot = user.pokemon.move_index(move_id)
+			user.bide_slot = _slot_of(user, move_id)
 			events.append(_event(BattleEvent.Kind.BIDE_STARTED, side))
 		MoveEffect.Kind.DRAIN:
 			_drain_hp(effect, side, events)
@@ -1458,6 +1486,28 @@ func _apply_effect(effect: MoveEffect, move: MoveData, side: BattleSide,
 		MoveEffect.Kind.FORESIGHT:
 			target_side.active.identified = true
 			events.append(_event(BattleEvent.Kind.IDENTIFIED, target_side))
+		MoveEffect.Kind.TRANSFORM:
+			_transform(move, side, target_side, events)
+		MoveEffect.Kind.CONVERSION, MoveEffect.Kind.CONVERSION_2:
+			_convert(effect, move, side, target_side, events)
+		MoveEffect.Kind.MEAN_LOOK:
+			_mean_look(move, side, target_side, events)
+		MoveEffect.Kind.PERISH_SONG:
+			_perish_song(move, side, events)
+		MoveEffect.Kind.CURSE:
+			_curse(move, side, target_side, events)
+		MoveEffect.Kind.ENCORE:
+			_encore(move, side, target_side, events)
+		MoveEffect.Kind.DESTINY_BOND:
+			side.active.destiny_bond = true
+			events.append(_event(BattleEvent.Kind.DESTINY_BOND_SET, side))
+		MoveEffect.Kind.PSYCH_UP:
+			side.active.copy_stages_from(target_side.active)
+			events.append(_event(BattleEvent.Kind.STATS_COPIED, side))
+		MoveEffect.Kind.HEAL_BELL:
+			_heal_bell(move, side, events)
+		MoveEffect.Kind.BATON_PASS:
+			_baton_pass(move, side, events)
 		MoveEffect.Kind.LOW_HP_POWER, MoveEffect.Kind.ROLLOUT, MoveEffect.Kind.FALSE_SWIPE, \
 				MoveEffect.Kind.PURSUIT, MoveEffect.Kind.BEAT_UP, MoveEffect.Kind.DELAYED_HIT, \
 				MoveEffect.Kind.SLEEP_ONLY, MoveEffect.Kind.MIRROR_COAT:
@@ -1710,7 +1760,9 @@ func get_disabled_move() -> int:
 ## remplacement après un K.O. ([method replace]) reste permis. [method can_flee] ne change pas
 ## (le bouton FUITE reste là ; c'est la réponse qui change).
 func is_player_trapped() -> bool:
-	return _player.active != null and _player.active.is_trapped()
+	# Regard Noir (Johto, lot 3b) retient comme un piège, sans dégâts.
+	return _player.active != null and (_player.active.is_trapped()
+		or _player.active.escape_source != null)
 
 
 ## Piège : la fuite et le changement volontaire du joueur sont refusés.
@@ -1727,7 +1779,7 @@ func _blocked_by_disable(side: BattleSide, action: BattleAction,
 	if not user.has_disabled_move() or action.move_index != user.disabled_slot:
 		return false
 	var blocked := _event(BattleEvent.Kind.MOVE_DISABLED, side)
-	blocked.move_id = user.pokemon.moves[user.disabled_slot].move_id
+	blocked.move_id = user.moves[user.disabled_slot].move_id
 	events.append(blocked)
 	return true
 
@@ -1801,6 +1853,9 @@ func _release_trap_of_other(side: BattleSide) -> void:
 	var other := (_foe if side == _player else _player).active
 	if other != null and other.is_trapped() and other.trap_source != side.active:
 		other.clear_trap()
+	# Regard Noir : il ne retient plus personne quand son lanceur quitte le terrain.
+	if other != null and other.escape_source != null and other.escape_source != side.active:
+		other.escape_source = null
 
 
 ## Entrave : bloque la dernière capacité lancée par la cible pour [member MoveEffect.min_turns]
@@ -1812,14 +1867,14 @@ func _disable(effect: MoveEffect, move: MoveData, side: BattleSide, target_side:
 	if target.pokemon.is_fainted():
 		return
 	var slot := target.last_move_slot
-	if slot < 0 or slot >= target.pokemon.moves.size() or target.has_disabled_move() \
+	if slot < 0 or slot >= target.moves.size() or target.has_disabled_move() \
 			or target.is_action_locked():
 		_append_failed(side, move.id, events)
 		return
 	target.disabled_slot = slot
 	target.disabled_turns = effect.min_turns
 	var disabled := _event(BattleEvent.Kind.MOVE_DISABLED, target_side)
-	disabled.move_id = target.pokemon.moves[slot].move_id
+	disabled.move_id = target.moves[slot].move_id
 	events.append(disabled)
 
 
@@ -1832,7 +1887,7 @@ func _disable_countdown(side: BattleSide, events: Array[BattleEvent]) -> void:
 	if battler.disabled_turns > 0:
 		return
 	var ended := _event(BattleEvent.Kind.DISABLE_ENDED, side)
-	ended.move_id = battler.pokemon.moves[battler.disabled_slot].move_id
+	ended.move_id = battler.moves[battler.disabled_slot].move_id
 	events.append(ended)
 	battler.clear_disable()
 
@@ -1904,7 +1959,7 @@ func _release_charge(side: BattleSide, events: Array[BattleEvent]) -> bool:
 	if not user.is_charging():
 		return false
 	var released := _event(BattleEvent.Kind.CHARGE_RELEASED, side)
-	released.move_id = user.pokemon.moves[user.charge_slot].move_id
+	released.move_id = user.moves[user.charge_slot].move_id
 	user.clear_charge()
 	events.append(released)
 	return true
@@ -1916,7 +1971,7 @@ func _break_charge(side: BattleSide, events: Array[BattleEvent]) -> void:
 	var user := side.active
 	if user == null or not user.is_charging():
 		return
-	var move_id := user.pokemon.moves[user.charge_slot].move_id
+	var move_id := user.moves[user.charge_slot].move_id
 	user.clear_charge()
 	if not user.pokemon.is_fainted():
 		var broken := _event(BattleEvent.Kind.CHARGE_BROKEN, side)
@@ -2162,7 +2217,7 @@ func _rampage_fatigue(side: BattleSide, events: Array[BattleEvent]) -> void:
 		return
 	user.confusion_turns = _rng.range_int(CONFUSION_MIN_TURNS, CONFUSION_MAX_TURNS)
 	var confused := _event(BattleEvent.Kind.CONFUSED, side)
-	confused.move_id = user.pokemon.moves[user.last_move_slot].move_id \
+	confused.move_id = user.moves[user.last_move_slot].move_id \
 		if user.last_move_slot >= 0 else &""
 	events.append(confused)
 
@@ -2349,7 +2404,7 @@ func _is_pursuit(side: BattleSide, action: BattleAction) -> bool:
 func _knows_pursuit(side: BattleSide) -> bool:
 	if side.active == null or (_rules != null and _rules.ghost):
 		return false
-	for slot: MoveSlot in side.active.pokemon.moves:
+	for slot: MoveSlot in side.active.moves:
 		var move := _data.get_move(slot.move_id)
 		if move != null and move.effect_of(MoveEffect.Kind.PURSUIT) != null:
 			return true
@@ -2448,3 +2503,293 @@ func _future_hits(events: Array[BattleEvent]) -> void:
 			_check_end(events)
 			if _state == State.OVER:
 				return
+
+
+# --- Attaques de Johto, lot 3b : états qui durent et relais ([JohtoStateRules]) ----------------
+
+## Emplacement de [param move_id] parmi les capacités jouées par [param battler] (−1 : aucun).
+func _slot_of(battler: Battler, move_id: StringName) -> int:
+	for i: int in battler.moves.size():
+		if battler.moves[i].move_id == move_id:
+			return i
+	return -1
+
+
+## Encore : l'action de [param side] devient la capacité imposée (si elle a encore des PP), sauf
+## Lutte et action déjà imposée (charge, Patience…).
+func _encored(side: BattleSide, action: BattleAction) -> BattleAction:
+	var user := side.active
+	if not user.is_encored() or action.kind != BattleAction.Kind.MOVE \
+			or action.move_index == BattleAction.STRUGGLE \
+			or action.move_index == user.encore_slot or user.is_action_locked() \
+			or user.encore_slot >= user.moves.size() or user.moves[user.encore_slot].pp <= 0:
+		return action
+	return BattleAction.move(user.encore_slot)
+
+
+## Brume : une baisse de statistique venue d'en face ne prend pas sur [param affected_side]
+## (une capacité de statut l'annonce : SAFEGUARDED « mist » ; un effet secondaire se tait).
+func _misted(effect: MoveEffect, move: MoveData, affected_side: BattleSide,
+		events: Array[BattleEvent]) -> bool:
+	if effect.target != MoveEffect.Target.FOE or effect.stages >= 0 \
+			or affected_side.screen_turns(JohtoStateRules.MIST) <= 0:
+		return false
+	if not move.is_damaging():
+		var guarded := _event(BattleEvent.Kind.SAFEGUARDED, affected_side)
+		guarded.move_id = JohtoStateRules.MIST
+		events.append(guarded)
+	return true
+
+
+## Morphing : le lanceur prend l'espèce, les types, les statistiques (sauf PV), les niveaux et les
+## capacités (5 PP) de la cible : TRANSFORMED ([member BattleEvent.species_id] : l'espèce imitée).
+## Échoue (FAILED) si l'un des deux est déjà métamorphosé ou si la cible est derrière un clone.
+func _transform(move: MoveData, side: BattleSide, target_side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	var user := side.active
+	var target := target_side.active
+	if user.is_transformed() or target.is_transformed() or target.has_substitute() \
+			or target.pokemon.is_fainted():
+		_append_failed(side, move.id, events)
+		return
+	user.transform_into(target, target.pokemon.species_id)
+	var transformed := _event(BattleEvent.Kind.TRANSFORMED, side)
+	transformed.species_id = target.pokemon.species_id
+	events.append(transformed)
+
+
+## Conversion (les types de la cible) et Conversion 2 (un type tiré au hasard, pick_index, parmi
+## ceux qui résistent à la dernière capacité de la cible) : TYPE_CHANGED. Échoue (FAILED) sans
+## capacité de référence, sans type possible, ou si le lanceur a déjà ces types.
+func _convert(effect: MoveEffect, move: MoveData, side: BattleSide, target_side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	var user := side.active
+	var target := target_side.active
+	var types: Array[StringName] = []
+	if effect.kind == MoveEffect.Kind.CONVERSION:
+		types = target.types.duplicate()
+	else:
+		var last := _data.get_move(target.last_move_id)
+		var options: Array[StringName] = []
+		if last != null and not last.typeless:
+			options = JohtoStateRules.conversion_2_types(_data.get_type_chart(), last.type,
+				user.types)
+		if options.size() == 1:
+			types.append(options[0])
+		elif options.size() > 1:
+			types.append(options[_rng.pick_index(options.size())])
+	var same := types.size() == user.types.size()
+	for type: StringName in types:
+		same = same and user.types.has(type)
+	if types.is_empty() or same:
+		_append_failed(side, move.id, events)
+		return
+	user.types = types
+	var changed := _event(BattleEvent.Kind.TYPE_CHANGED, side)
+	changed.types = types.duplicate()
+	events.append(changed)
+
+
+## Regard Noir : la cible ne peut plus fuir ni changer tant que le lanceur reste en jeu
+## (ESCAPE_BLOCKED) ; déjà retenue : FAILED.
+func _mean_look(move: MoveData, side: BattleSide, target_side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	var target := target_side.active
+	if target.pokemon.is_fainted():
+		return
+	if target.escape_source != null:
+		_append_failed(side, move.id, events)
+		return
+	target.escape_source = side.active
+	events.append(_event(BattleEvent.Kind.ESCAPE_BLOCKED, target_side))
+
+
+## Requiem : chaque Pokémon en jeu sans compte en reçoit un ([constant
+## JohtoStateRules.PERISH_COUNT], affiché à la fin de ce tour) : PERISH_STARTED ; personne de
+## neuf : FAILED.
+func _perish_song(move: MoveData, side: BattleSide, events: Array[BattleEvent]) -> void:
+	var heard := false
+	for each: BattleSide in [_player, _foe]:
+		var battler := each.active
+		if battler.pokemon.is_fainted() or battler.perish_count > 0:
+			continue
+		battler.perish_count = JohtoStateRules.PERISH_COUNT + 1
+		heard = true
+	if not heard:
+		_append_failed(side, move.id, events)
+		return
+	events.append(_event(BattleEvent.Kind.PERISH_STARTED, side))
+
+
+## Fin de tour (après le reste) : chaque compte de Requiem baisse (PERISH_COUNT,
+## [member BattleEvent.amount]) ; à 0, le Pokémon tombe K.O. (le joueur d'abord).
+func _perish_countdown(events: Array[BattleEvent]) -> void:
+	var fell := false
+	for side: BattleSide in [_player, _foe]:
+		var battler := side.active
+		if battler.perish_count <= 0 or battler.pokemon.is_fainted():
+			continue
+		battler.perish_count -= 1
+		if battler.perish_count == 0:
+			battler.pokemon.take_damage(battler.pokemon.hp)
+		var count := _event(BattleEvent.Kind.PERISH_COUNT, side)
+		count.amount = battler.perish_count
+		events.append(count)
+		if battler.pokemon.is_fainted():
+			_faint(side, events)
+			fell = true
+	if fell:
+		_check_end(events)
+
+
+## Malédiction. Lanceur Spectre : il paie [method JohtoStateRules.curse_cost] PV (CURSE_PAID, son
+## K.O. éventuel suit le chemin habituel) et la cible est maudite (CURSED ; déjà maudite :
+## FAILED). Autre type : Vitesse −1, Attaque +1, Défense +1 (STAT_CHANGED / STAT_UNCHANGED).
+func _curse(move: MoveData, side: BattleSide, target_side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	var user := side.active
+	if not user.types.has(JohtoStateRules.GHOST):
+		for stat: StringName in JohtoStateRules.CURSE_STAGES:
+			var wanted: int = JohtoStateRules.CURSE_STAGES[stat]
+			var applied := user.change_stage(stat, wanted)
+			var changed := _event(BattleEvent.Kind.STAT_CHANGED if applied != 0
+				else BattleEvent.Kind.STAT_UNCHANGED, side)
+			changed.stat = stat
+			changed.stages = applied if applied != 0 else wanted
+			changed.stage = user.get_stage(stat)
+			events.append(changed)
+		return
+	var target := target_side.active
+	if target.cursed or target.pokemon.is_fainted():
+		_append_failed(side, move.id, events)
+		return
+	var paid := _event(BattleEvent.Kind.CURSE_PAID, side)
+	paid.amount = user.pokemon.take_damage(JohtoStateRules.curse_cost(user.pokemon.max_hp()))
+	paid.hp = user.pokemon.hp
+	events.append(paid)
+	target.cursed = true
+	events.append(_event(BattleEvent.Kind.CURSED, target_side))
+
+
+## Malédiction en fin de tour (après le piège) : le Pokémon maudit de [param side] perd ¼ de ses
+## PV max (CURSE_DAMAGED) ; K.O. → chemin habituel.
+func _curse_damage(side: BattleSide, events: Array[BattleEvent]) -> void:
+	var battler := side.active
+	if not battler.cursed or battler.pokemon.is_fainted():
+		return
+	var pokemon := battler.pokemon
+	var hurt := _event(BattleEvent.Kind.CURSE_DAMAGED, side)
+	hurt.amount = pokemon.take_damage(JohtoStateRules.curse_damage(pokemon.max_hp()))
+	hurt.hp = pokemon.hp
+	events.append(hurt)
+	if pokemon.is_fainted():
+		_faint(side, events)
+		_check_end(events)
+
+
+## Encore : la cible répète sa dernière capacité [constant JohtoStateRules.ENCORE_TURNS] fins de
+## tour (ENCORED, [member BattleEvent.move_id]) ; échoue (FAILED) sans dernière capacité, sur une
+## capacité refusée ([method JohtoStateRules.encore_allows]) ou sans PP, déjà sous Encore, ou
+## pendant une action imposée.
+func _encore(move: MoveData, side: BattleSide, target_side: BattleSide,
+		events: Array[BattleEvent]) -> void:
+	var target := target_side.active
+	if target.pokemon.is_fainted():
+		return
+	var slot := target.last_move_slot
+	var last: MoveData = null
+	if slot >= 0 and slot < target.moves.size() and target.moves[slot].pp > 0:
+		last = _data.get_move(target.moves[slot].move_id)
+	if last == null or target.is_encored() or target.is_action_locked() \
+			or not JohtoStateRules.encore_allows(last):
+		_append_failed(side, move.id, events)
+		return
+	target.encore_slot = slot
+	target.encore_turns = JohtoStateRules.ENCORE_TURNS
+	var encored := _event(BattleEvent.Kind.ENCORED, target_side)
+	encored.move_id = last.id
+	events.append(encored)
+
+
+## Encore en fin de tour : une fin de tour de moins ; à zéro (ou sans PP), ENCORE_ENDED.
+func _encore_countdown(side: BattleSide, events: Array[BattleEvent]) -> void:
+	var battler := side.active
+	if not battler.is_encored() or battler.pokemon.is_fainted():
+		return
+	battler.encore_turns -= 1
+	if battler.encore_turns > 0 and battler.moves[battler.encore_slot].pp > 0:
+		return
+	var ended := _event(BattleEvent.Kind.ENCORE_ENDED, side)
+	ended.move_id = battler.moves[battler.encore_slot].move_id
+	events.append(ended)
+	battler.clear_encore()
+
+
+## Lien du Destin : la capacité du Pokémon de [param side] vient de mettre K.O. [param target], lié
+## par Lien du Destin → DESTINY_BOND_TOOK (camp de la cible), puis le lanceur perd tous ses PV
+## (DAMAGE « destiny_bond ») ; les deux K.O. suivent.
+func _destiny_bond(side: BattleSide, target: Battler, events: Array[BattleEvent]) -> void:
+	var user := side.active
+	if not target.destiny_bond or not target.pokemon.is_fainted() or user.pokemon.is_fainted():
+		return
+	target.destiny_bond = false
+	var target_side := _foe if side == _player else _player
+	events.append(_event(BattleEvent.Kind.DESTINY_BOND_TOOK, target_side))
+	var taken := _event(BattleEvent.Kind.DAMAGE, side)
+	taken.move_id = &"destiny_bond"
+	taken.amount = user.pokemon.take_damage(user.pokemon.hp)
+	taken.hp = user.pokemon.hp
+	events.append(taken)
+
+
+## Glas de Soin : BELL_RANG, puis chaque Pokémon de l'équipe du lanceur est soigné de son statut
+## (STATUS_CURED, ancien statut ; l'équipe de réserve adverse est soignée sans un mot) ; personne à
+## soigner : FAILED.
+func _heal_bell(move: MoveData, side: BattleSide, events: Array[BattleEvent]) -> void:
+	var patients := JohtoStateRules.bell_patients(side.party)
+	if patients.is_empty():
+		_append_failed(side, move.id, events)
+		return
+	events.append(_event(BattleEvent.Kind.BELL_RANG, side))
+	var side_id := BattleEvent.SideId.PLAYER if side.is_player else BattleEvent.SideId.FOE
+	for pokemon: Pokemon in patients:
+		var on_field := side.active.pokemon == pokemon
+		var cured_status := pokemon.cure_status()
+		if on_field:
+			side.active.toxic = false
+			side.active.toxic_counter = ToxicRules.reset_counter()
+		if not side.is_player and not on_field:
+			continue
+		var cured := _pokemon_event(BattleEvent.Kind.STATUS_CURED, side_id, pokemon)
+		cured.status = cured_status
+		cured.on_field = on_field
+		events.append(cured)
+
+
+## Relais : BATON_PASSED, puis le Pokémon choisi entre (SENT_OUT) et reprend niveaux, confusion,
+## graine, clone, Requiem, Malédiction et Regard Noir ([method Battler.inherit_baton]). Joueur :
+## la place de l'action ([member BattleAction.target]) ou la première apte ; adversaire : tirée au
+## hasard (pick_index, aucun tirage s'il n'y en a qu'une). Aucun équipier apte : FAILED.
+func _baton_pass(move: MoveData, side: BattleSide, events: Array[BattleEvent]) -> void:
+	var reserve: Array[Pokemon] = []
+	for i: int in side.party.size():
+		var pokemon := side.party.get_at(i)
+		if pokemon != null and not pokemon.is_fainted() and not pokemon.is_egg() \
+				and pokemon != side.active.pokemon:
+			reserve.append(pokemon)
+	if reserve.is_empty():
+		_append_failed(side, move.id, events)
+		return
+	var chosen := reserve[0]
+	if side == _player:
+		var wanted := side.party.get_at(_baton_target)
+		if reserve.has(wanted):
+			chosen = wanted
+	elif reserve.size() > 1:
+		chosen = reserve[_rng.pick_index(reserve.size())]
+	var old := side.active
+	var passed := _event(BattleEvent.Kind.BATON_PASSED, side)
+	passed.trainer_name = side.trainer_name
+	events.append(passed)
+	_send_out(side, events, chosen)
+	side.active.inherit_baton(old)

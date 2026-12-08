@@ -602,8 +602,29 @@ func _choose_action(actions: Dictionary[StringName, bool], can_flee: bool) -> Ba
 		var index := await _await_move_or_back()
 		if index < 0:
 			continue
-		return BattleAction.move(index)
+		var chosen_move := BattleAction.move(index)
+		# Relais (Johto, lot 3b) : le joueur choisit qui le reçoit (« ‹ » : retour aux actions).
+		if _passes_baton(index):
+			chosen_move.target = await _choose_party(false, true)
+			if chosen_move.target < 0:
+				continue
+		return chosen_move
 	return BattleAction.move(BattleAction.STRUGGLE)
+
+
+## Vrai si la capacité [param index] du Pokémon en jeu est Relais et qu'un équipier peut le
+## recevoir (sinon elle échoue d'elle-même, sans choix à faire).
+func _passes_baton(index: int) -> bool:
+	var own := _battle.get_player_side()
+	if index < 0 or index >= own.active.moves.size():
+		return false
+	var move := _data.get_move(own.active.moves[index].move_id)
+	if move == null or move.effect_of(MoveEffect.Kind.BATON_PASS) == null:
+		return false
+	for i: int in own.party.size():
+		if _battle.check_switch(i) == Battle.SwitchCheck.OK:
+			return true
+	return false
 
 
 ## Coroutine : ouvre le Sac de combat et attend un objet : une Ball ([BattleAction.ball]), ou un
@@ -640,13 +661,14 @@ func _choose_item() -> BattleAction:
 
 ## Coroutine : le panneau ÉQUIPE à la place de la carte du joueur ; renvoie la place du Pokémon
 ## à envoyer, ou −1 (« ‹ » : la carte du joueur revient). [param forced] : remplacement après un
-## K.O. (pas de « ‹ », titre « Qui envoyer au combat ? »).
-func _choose_party(forced: bool) -> int:
+## K.O. (pas de « ‹ », titre « Qui envoyer au combat ? »). [param baton_pass] : le Pokémon qui
+## reçoit le Relais (Johto, lot 3b : piège et Regard Noir n'empêchent rien).
+func _choose_party(forced: bool, baton_pass: bool = false) -> int:
 	var panel := _ensure_party_panel()
 	_hud.hide_card(BattleHud.Side.PLAYER)
 	await _hud.hide_zone()
 	var prompt := _texts.get_template(&"replace_prompt") if _texts != null else ""
-	panel.show_party(BattleViews.party(_battle, _data, _texts), forced, prompt)
+	panel.show_party(BattleViews.party(_battle, _data, _texts, baton_pass), forced, prompt)
 	var answer: Array = await _first_of(panel.pokemon_chosen, panel.back_requested)
 	while panel.is_sliding():
 		await get_tree().process_frame
@@ -913,6 +935,11 @@ func _play_beat(beat: BattleBeat) -> void:
 				_hud.hide_card(side)
 			if is_instance_valid(_stage):
 				await _stage.play_withdraw(beat.side)
+		BattleBeat.Kind.TRANSFORM:
+			# Morphing (Johto, lot 3b) : le Pokémon prend l'image de l'espèce imitée.
+			if is_instance_valid(_stage):
+				_stage.show_pokemon(beat.side, beat.event.species_id)
+				await _stage.wait_appear(beat.side)
 		BattleBeat.Kind.HP:
 			# Jalon 12 : drain d'une attaque, Repos (la barre seule, sans coup).
 			if is_instance_valid(_hud):
@@ -1349,7 +1376,7 @@ func _auto_action() -> BattleAction:
 	var best_score := 0.0
 	if own.active != null and foe.active != null and _data != null:
 		for index: int in _battle.get_usable_moves():
-			var move := _data.get_move(own.active.pokemon.moves[index].move_id)
+			var move := _data.get_move(own.active.moves[index].move_id)
 			# Jamais Destruction ni Explosion : le Pokémon du mode auto ne se met pas K.O. seul.
 			if move == null or BattleAI.is_status_move(move) \
 					or move.effect_of(MoveEffect.Kind.SELF_KO) != null \

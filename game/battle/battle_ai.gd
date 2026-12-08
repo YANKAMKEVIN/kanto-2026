@@ -97,7 +97,7 @@ func choose(own: BattleSide, foe: BattleSide, rng: GameRng,
 	if kind != SMART or data == null or foe == null or foe.active == null:
 		return BattleAction.move(usable[rng.pick_index(usable.size())])
 	var index := _choose_smart(own.active, foe.active, usable, rng, data, field)
-	var move := data.get_move(own.active.pokemon.moves[index].move_id)
+	var move := data.get_move(own.active.moves[index].move_id)
 	if move != null and not move.is_damaging():
 		var uses := _uses_of(own.active.pokemon)
 		uses[move.id] = int(uses.get(move.id, 0)) + 1
@@ -272,6 +272,50 @@ static func status_has_effect(move: MoveData, own: Battler, foe: Battler,
 				if not foe.identified and (foe.types.has(JohtoMoveRules.GHOST)
 						or foe.get_stage(&"eva") > 0):
 					return true
+			MoveEffect.Kind.TRANSFORM:
+				if not own.is_transformed() and not foe.is_transformed():
+					return true
+			MoveEffect.Kind.CONVERSION:
+				if own.types != foe.types:
+					return true
+			MoveEffect.Kind.CONVERSION_2:
+				if foe.last_move_id != &"":
+					return true
+			MoveEffect.Kind.MEAN_LOOK:
+				if foe.escape_source == null:
+					return true
+			MoveEffect.Kind.PERISH_SONG:
+				# Johto, lot 3b : seulement si la cible n'a pas déjà son compte [D].
+				if foe.perish_count == 0:
+					return true
+			MoveEffect.Kind.CURSE:
+				if own.types.has(JohtoStateRules.GHOST):
+					# Spectre : jamais au prix de ses derniers PV, jamais deux fois [D].
+					if not foe.cursed and own.pokemon.hp \
+							> JohtoStateRules.curse_cost(own.pokemon.max_hp()):
+						return true
+				elif own.get_stage(&"atk") < Battler.STAGE_MAX \
+						or own.get_stage(&"def") < Battler.STAGE_MAX:
+					return true
+			MoveEffect.Kind.ENCORE:
+				if foe.last_move_slot >= 0 and not foe.is_encored():
+					return true
+			MoveEffect.Kind.DESTINY_BOND:
+				if not own.destiny_bond:
+					return true
+			MoveEffect.Kind.PSYCH_UP:
+				for stat: StringName in MoveEffect.STAGE_STATS:
+					if foe.get_stage(stat) > own.get_stage(stat):
+						return true
+			MoveEffect.Kind.HEAL_BELL:
+				# L'équipe n'est pas connue ici : seulement pour soigner le lanceur [D].
+				if own.pokemon.status != StatusRules.NONE:
+					return true
+			MoveEffect.Kind.BATON_PASS:
+				# La réserve n'est pas connue ici : seulement pour transmettre des hausses [D].
+				for stat: StringName in MoveEffect.STAGE_STATS:
+					if own.get_stage(stat) > 0:
+						return true
 	return false
 
 
@@ -281,7 +325,7 @@ func _choose_smart(own: Battler, foe: Battler, usable: Array[int], rng: GameRng,
 	var scores: Array[float] = []
 	var super_effective := false
 	for index: int in usable:
-		var move := data.get_move(own.pokemon.moves[index].move_id)
+		var move := data.get_move(own.moves[index].move_id)
 		var score := score_move(move, own, foe, chart,
 			times_used(own.pokemon, move.id) if move != null else 0, field)
 		scores.append(score)
@@ -293,7 +337,7 @@ func _choose_smart(own: Battler, foe: Battler, usable: Array[int], rng: GameRng,
 	var best := 0.0
 	var candidates: Array[int] = []
 	for i: int in usable.size():
-		var move := data.get_move(own.pokemon.moves[usable[i]].move_id)
+		var move := data.get_move(own.moves[usable[i]].move_id)
 		if super_effective and (scores[i] <= 0.0 or not move.is_damaging()
 				or effectiveness_of(move, foe, chart) <= 1.0):
 			continue
@@ -315,7 +359,7 @@ func _fresh_status_moves(own: Battler, usable: Array[int], scores: Array[float],
 	if not status_draw:
 		return fresh
 	for i: int in usable.size():
-		var move := data.get_move(own.pokemon.moves[usable[i]].move_id)
+		var move := data.get_move(own.moves[usable[i]].move_id)
 		if scores[i] > 0.0 and is_status_move(move) and times_used(own.pokemon, move.id) == 0:
 			fresh.append(usable[i])
 	return fresh
