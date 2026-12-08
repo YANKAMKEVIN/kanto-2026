@@ -28,9 +28,9 @@ func test_real_data_has_the_five_types_within_bounds() -> void:
 	assert_eq(library.get_errors().size(), 0)
 	assert_eq(library.get_ids(), [&"night_lamp", &"night_window", &"night_pane", &"lamp",
 		&"shaft", &"shard", &"projector", &"beam", &"hint", &"sconce", &"candle", &"purified",
-		&"neon"]
+		&"neon", &"valve"]
 		as Array[StringName],
-		"« hint » du jalon 14, « sconce » du J15, « candle » du J18, « purified » du J19, « neon » (Casino) du J20 en fin ; « night_lamp », « night_window » et « night_pane » (nuit de Johto, passe d'ambiance JOH) en tête")
+		"« hint » du jalon 14, « sconce » du J15, « candle » du J18, « purified » du J19, « neon » (Casino) du J20, « valve » (vannes de la Grotte de la Marée) en fin ; « night_lamp », « night_window » et « night_pane » (nuit de Johto, passe d'ambiance JOH) en tête")
 	# Passe « lumière rare » : le puits de jour a sa colonne de lumière douce.
 	assert_eq(library.get_type(&"beam").shape, LightGlowLibrary.SHAPE_COLUMN)
 	assert_gt(library.get_type(&"beam").height, 1.0)

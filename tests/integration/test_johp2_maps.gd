@@ -177,6 +177,40 @@ func test_uncovered_fords_follow_their_valves() -> void:
 	assert_eq(ford_a.blocking_cells.size(), 0, "le dessin ne bloque rien")
 
 
+## S24 de Kevin (2026-12-08) : les vannes n'étaient que des points invisibles sur la roche. Chacune a
+## son volant peint sur la paroi de sa case, trié devant la paroi, et une lueur qui s'éteint
+## une fois tournée.
+func test_valves_are_drawn_on_the_wall_and_glow_until_turned() -> void:
+	var map := _map(&"tide_cave_b1f")
+	var flags := StoryFlags.new()
+	for name: String in ["Vanne1", "Vanne2"]:
+		var point := map.get_node(NodePath("Interactables/" + name)) as InteractPoint
+		var wheel := map.get_node_or_null(NodePath("Entities/%sVolant" % name)) as Sprite2D
+		assert_not_null(wheel, "%s : volant peint" % name)
+		if wheel == null:
+			continue
+		assert_not_null(wheel.texture)
+		assert_eq(Grid.world_to_cell(wheel.position - Vector2(0, 1)), point.get_cell(),
+			"%s : le volant est sur la case de la vanne" % name)
+		var top := wheel.position.y + wheel.offset.y
+		assert_almost_eq(top, point.position.y - wheel.texture.get_height(), 0.01,
+			"%s : le dessin reste posé au pied de sa case" % name)
+		for face: Node in map.get_node(^"Entities").get_children():
+			if String(face.name).begins_with("JohAmbCaveFace") and face is Node2D \
+					and is_equal_approx((face as Node2D).position.x, point.position.x):
+				assert_gt(wheel.position.y, (face as Node2D).position.y,
+					"%s : trié devant la paroi peinte" % name)
+		var glow := _gate(map, NodePath("Entities/%sLueur" % name))
+		assert_not_null(glow.get_node_or_null(^"Lueur") as LightGlow, "%s : lueur d'indice" % name)
+		assert_eq(glow.unless_flags, point.unless_flags, "%s : la lueur suit la vanne" % name)
+		assert_true(glow.is_open(flags), "%s : allumée avant d'être tournée" % name)
+	flags.set_flag(&"johto_tide_valve_1")
+	assert_false(_gate(map, ^"Entities/Vanne1Lueur").is_open(flags), "vanne 1 tournée : éteinte")
+	assert_true(_gate(map, ^"Entities/Vanne2Lueur").is_open(flags))
+	flags.set_flag(&"johto_tide_valves_done")
+	assert_false(_gate(map, ^"Entities/Vanne2Lueur").is_open(flags), "vanne 2 tournée : éteinte")
+
+
 func test_tide_cave_is_painted_with_its_pumps_and_socle() -> void:
 	var one := _map(&"tide_cave_1f")
 	assert_not_null(one.get_node_or_null(^"PaintedGround"))
