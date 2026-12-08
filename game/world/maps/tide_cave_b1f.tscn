@@ -26,6 +26,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/props/prop_socle_maree_01.png" id="21_i3mmm"]
 [ext_resource type="Texture2D" path="res://assets/world/props/prop_echelle_monte_01.png" id="22_64xla"]
 [ext_resource type="Script" path="res://game/world/lighting/light_glow.gd" id="23_6a338"]
+[ext_resource type="Texture2D" uid="uid://dyd7wrmsb7nyg" path="res://assets/world/props/prop_vanne_paroi_01.png" id="24_vanne"]
 
 [sub_resource type="Image" id="Image_suy3j"]
 data = {
@@ -784,6 +785,40 @@ texture = ExtResource("6_y2ljr")
 centered = false
 region_enabled = true
 region_rect = Rect2(1344, 672, 96, 288)
+
+[node name="Vanne1Volant" type="Sprite2D" parent="Entities" unique_id=1208311001]
+texture_filter = 2
+material = ExtResource("4_cisok")
+position = Vector2(624, 193)
+texture = ExtResource("24_vanne")
+centered = false
+offset = Vector2(-48, -121)
+
+[node name="Vanne1Lueur" type="Node2D" parent="Entities" unique_id=1208311002]
+script = ExtResource("3_8vi5y")
+unless_flags = Array[StringName]([&"johto_tide_valve_1"])
+
+[node name="Lueur" type="Sprite2D" parent="Entities/Vanne1Lueur" unique_id=1208311003]
+position = Vector2(624, 117)
+script = ExtResource("23_6a338")
+glow_type = &"valve"
+
+[node name="Vanne2Volant" type="Sprite2D" parent="Entities" unique_id=1208311011]
+texture_filter = 2
+material = ExtResource("4_cisok")
+position = Vector2(1584, 193)
+texture = ExtResource("24_vanne")
+centered = false
+offset = Vector2(-48, -121)
+
+[node name="Vanne2Lueur" type="Node2D" parent="Entities" unique_id=1208311012]
+script = ExtResource("3_8vi5y")
+unless_flags = Array[StringName]([&"johto_tide_valves_done"])
+
+[node name="Lueur" type="Sprite2D" parent="Entities/Vanne2Lueur" unique_id=1208311013]
+position = Vector2(1584, 117)
+script = ExtResource("23_6a338")
+glow_type = &"valve"
 
 [node name="JohAmbCaveFace000" type="Sprite2D" parent="Entities" unique_id=1698789343]
 modulate = Color(0.49724534, 0.5569148, 0.7558129, 1)

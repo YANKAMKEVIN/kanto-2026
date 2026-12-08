@@ -90,6 +90,16 @@ const FORDS: Dictionary = {
 ## Sol découvert d'un gué : gravats mouillés, un peu bleutés [D].
 const FORD_TEXTURE: String = "res://assets/world/ground/ground_gravats_01.png"
 const FORD_TINT := Color(0.72, 0.8, 0.84)
+## Vannes du B1F (S24 de Kevin, 2026-12-08 : la vanne n'était qu'un point invisible sur la roche) :
+## un volant peint sur la paroi, au pied de la case de la vanne, et une lueur bleue additive (`valve`, qui
+## garde le rouge du volant) tant que son drapeau manque. Le volant reste après l'avoir tourné.
+const VALVE_TEXTURE: String = "res://assets/world/props/prop_vanne_paroi_01.png"
+const VALVE_MATERIAL: String = "res://game/world/lighting/materials/world_object.tres"
+## Centre du volant au-dessus du pied de la case (pixels de l'image, 96 × 120).
+const VALVE_WHEEL_HEIGHT: float = 75.0
+## Pied du volant décalé d'un pixel vers le bas : trié **après** les parois peintes posées au même
+## pied par `build_joh_ambiance_caves.gd` (sinon caché derrière), toujours avant le joueur.
+const VALVE_SORT_NUDGE: float = 1.0
 ## Bâtiments du kit peint [D] : (carte) → [objet, case d'ancrage (porte ; porte est d'une porte de
 ## deux cases), nœud].
 const BUILDINGS: Dictionary = {
@@ -208,6 +218,7 @@ func _build(spec: Dictionary) -> void:
 	_add_buildings(spec, root)
 	_add_deck(spec, root)
 	_add_fords(spec, plan, root)
+	_add_valves(root)
 	_add_boats(spec, root)
 	_add_night_glows(spec, root)
 	root.set(&"blocked_cells", blocked)
@@ -500,6 +511,40 @@ func _add_fords(spec: Dictionary, plan: Object, root: Node) -> void:
 		sprite.position = Vector2(top_left) * TILE
 		sprite.modulate = FORD_TINT
 		_attach(root, dry, sprite)
+
+
+## Vannes (points `Vanne*` posés par [method _add_positions]) : volant peint toujours visible, lueur
+## sous une [FlagGate] qui suit les conditions « sauf » de la vanne (elle s'éteint une fois tournée).
+func _add_valves(root: Node) -> void:
+	var points := root.get_node_or_null(^"Interactables")
+	if points == null:
+		return
+	for point: Node in points.get_children():
+		if not String(point.name).begins_with("Vanne"):
+			continue
+		var foot: Vector2 = (point as Node2D).position
+		var texture := load(VALVE_TEXTURE) as Texture2D
+		if texture == null:
+			_fail("image absente : %s (lancer --import)" % VALVE_TEXTURE)
+			return
+		var sprite := Sprite2D.new()
+		sprite.name = "%sVolant" % point.name
+		sprite.texture = texture
+		sprite.material = load(VALVE_MATERIAL)
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		sprite.centered = false
+		sprite.offset = Vector2(-texture.get_width() / 2.0, -texture.get_height() - VALVE_SORT_NUDGE)
+		sprite.position = foot + Vector2(0, VALVE_SORT_NUDGE)
+		_attach(root, root.get_node(^"Entities"), sprite)
+		var unless: Array[StringName] = []
+		unless.assign(point.get(&"unless_flags"))
+		var gate := _gate(root, root.get_node(^"Entities"), "%sLueur" % point.name, [], unless)
+		var glow := Sprite2D.new()
+		glow.set_script(load("res://game/world/lighting/light_glow.gd"))
+		glow.name = "Lueur"
+		glow.position = foot - Vector2(0, VALVE_WHEEL_HEIGHT)
+		glow.set(&"glow_type", &"valve")
+		_attach(root, gate, glow)
 
 
 ## Bateaux peints, [FlagGate] sous `Decor` : visuels seulement (leurs cases sont de l'eau bloquée).
