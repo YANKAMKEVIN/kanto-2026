@@ -581,9 +581,11 @@ func _build(map_id: StringName) -> void:
 	Neige.clouds(root, spec)
 	var glows := _night_lights(root, counts.get("glows", []) as Array, spec["panes"])
 	kit.call(&"discard")
+	for kept: String in (preload("res://tools/instance_overrides.gd")).keep(root):
+		print("  réglages d'instance gardés : %s" % kept)
 	var packed := PackedScene.new()
 	var err := packed.pack(root)
-	if err == OK:
+	if err == OK and not OS.get_cmdline_user_args().has("--dry"):
 		err = ResourceSaver.save(packed, path)
 	print("%s : %s (planches %d, bord de falaise %d, paroi %d dont %d rognés / %d retirés, "
 		% [map_id, error_string(err), planks, edges, paroi, cropped.x, cropped.y]
