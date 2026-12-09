@@ -24,7 +24,7 @@
 		"lake_of_rage_rive": {
 			"zone": "lake_of_rage", "variant": "rive",
 			"back": "res://assets/battle/decors/lake_of_rage_rive_back.webp",
-			"size": [2340, 1080], "foe_feet": [1559, 594], "player_feet": [716, 972], "horizon": 335
+			"size": [2340, 1080], "foe_feet": [1559, 660], "player_feet": [716, 972], "horizon": 335
 		},
 		"ilex_forest_sous_bois": {
 			"zone": "ilex_forest", "variant": "sous_bois",

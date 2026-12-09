@@ -40,7 +40,7 @@ DECORS = OrderedDict([
 		["goldenrod_city"])),
 	("ilex_forest_sous_bois", ("johto_bois_chenes", "ilex_forest", "sous_bois", [1559, 583], 389, 0.0,
 		["ilex_forest"])),
-	("lake_of_rage_rive", ("johto_lac_colere", "lake_of_rage", "rive", [1559, 594], 335, 0.0,
+	("lake_of_rage_rive", ("johto_lac_colere", "lake_of_rage", "rive", [1559, 660], 335, 0.0,
 		["lake_of_rage", "route_43"])),
 	("route_42_montagne", ("johto_montagne", "route_42", "montagne", [1559, 560], 324, 0.0,
 		["route_42", "blackthorn_city", "route_28", "silver_trail"])),
