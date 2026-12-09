@@ -44,7 +44,7 @@
 		"ecruteak_erables": {
 			"zone": "ecruteak_city", "variant": "erables",
 			"back": "res://assets/battle/decors/ecruteak_erables_back.webp",
-			"size": [2340, 1080], "foe_feet": [1559, 572], "player_feet": [716, 972], "horizon": 356
+			"size": [2340, 1080], "foe_feet": [1500, 640], "player_feet": [716, 972], "horizon": 356
 		},
 		"route_39_paturage": {
 			"zone": "route_39", "variant": "paturage",

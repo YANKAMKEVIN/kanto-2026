@@ -5,9 +5,9 @@ shader_type canvas_item;
 
 global uniform vec4 world_contact_color;
 
-uniform vec4 fallback : source_color = vec4(0.06, 0.08, 0.05, 0.45);
+uniform vec4 fallback : source_color = vec4(0.06, 0.08, 0.05, 0.55);
 // Opacité de l'ombre de contact du lieu reprise ici (elle est forte sous les objets du monde).
-uniform float contact_gain = 0.7;
+uniform float contact_gain = 0.9;
 
 varying vec4 modulate_color;
 

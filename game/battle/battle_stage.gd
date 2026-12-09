@@ -69,8 +69,10 @@ const HOP_HEIGHT: float = 16.0
 const SWAP_GLOW := Color(1.5, 1.5, 1.5, 1.0)
 ## Ombre au sol (ellipse douce sous les pieds) : largeur (fraction de la boîte visible) et
 ## écrasement (hauteur / largeur) ; couleur : ombre de contact du lieu (battle_shadow.gdshader).
-const SHADOW_WIDTH: float = 0.7
-const SHADOW_FLATTEN: float = 0.2
+## Kevin (2026-12-09, décors de Johto) : « que les Pokémon n'aient pas l'air suspendus » : ombre plus
+## large, plus haute et nettement plus sombre au cœur, sous les pieds (ombre de contact).
+const SHADOW_WIDTH: float = 0.78
+const SHADOW_FLATTEN: float = 0.24
 const SHADOW_SHADER: Shader = preload("res://game/battle/battle_shadow.gdshader")
 ## Étalonnage des artworks officiels dans la lumière du lieu.
 const ARTWORK_SHADER: Shader = preload("res://game/battle/battle_artwork.gdshader")
@@ -1841,7 +1843,8 @@ func _build_shadows() -> void:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(1, 1, 1, 1))
 	gradient.set_color(1, Color(1, 1, 1, 0))
-	gradient.add_point(0.55, Color(1, 1, 1, 0.75))
+	gradient.add_point(0.3, Color(1, 1, 1, 0.95))
+	gradient.add_point(0.65, Color(1, 1, 1, 0.5))
 	_shadow_texture = GradientTexture2D.new()
 	_shadow_texture.gradient = gradient
 	_shadow_texture.fill = GradientTexture2D.FILL_RADIAL
