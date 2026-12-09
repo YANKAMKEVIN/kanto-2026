@@ -6,6 +6,56 @@
 		"decors": { "sea_open": "sea_surf" }
 	},
 	"decors": {
+		"radio_tower_studio": {
+			"zone": "goldenrod_radio_tower_2f", "variant": "studio",
+			"back": "res://assets/battle/decors/radio_tower_studio_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 583], "player_feet": [716, 972], "horizon": 389
+		},
+		"mt_silver_neige": {
+			"zone": "mt_silver_outside", "variant": "neige",
+			"back": "res://assets/battle/decors/mt_silver_neige_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 560], "player_feet": [716, 972], "horizon": 324
+		},
+		"route_42_montagne": {
+			"zone": "route_42", "variant": "montagne",
+			"back": "res://assets/battle/decors/route_42_montagne_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 560], "player_feet": [716, 972], "horizon": 324
+		},
+		"lake_of_rage_rive": {
+			"zone": "lake_of_rage", "variant": "rive",
+			"back": "res://assets/battle/decors/lake_of_rage_rive_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 594], "player_feet": [716, 972], "horizon": 335
+		},
+		"ilex_forest_sous_bois": {
+			"zone": "ilex_forest", "variant": "sous_bois",
+			"back": "res://assets/battle/decors/ilex_forest_sous_bois_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 583], "player_feet": [716, 972], "horizon": 389
+		},
+		"goldenrod_place": {
+			"zone": "goldenrod_city", "variant": "place",
+			"back": "res://assets/battle/decors/goldenrod_place_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 560], "player_feet": [716, 972], "horizon": 367
+		},
+		"ruins_of_alph_plateau": {
+			"zone": "ruins_of_alph", "variant": "plateau",
+			"back": "res://assets/battle/decors/ruins_of_alph_plateau_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 560], "player_feet": [716, 972], "horizon": 346
+		},
+		"ecruteak_erables": {
+			"zone": "ecruteak_city", "variant": "erables",
+			"back": "res://assets/battle/decors/ecruteak_erables_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 572], "player_feet": [716, 972], "horizon": 356
+		},
+		"route_39_paturage": {
+			"zone": "route_39", "variant": "paturage",
+			"back": "res://assets/battle/decors/route_39_paturage_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 560], "player_feet": [716, 972], "horizon": 324
+		},
+		"route_36_chemin": {
+			"zone": "route_36", "variant": "chemin",
+			"back": "res://assets/battle/decors/route_36_chemin_back.webp",
+			"size": [2340, 1080], "foe_feet": [1559, 560], "player_feet": [716, 972], "horizon": 346
+		},
 		"cianwood_plage": {
 			"zone": "cianwood_city", "variant": "plage",
 			"back": "res://assets/battle/decors/cianwood_plage_back.webp",
@@ -447,29 +497,29 @@
 		}
 	},
 	"places": {
-		"route_39": [{ "decor": "route_1_chemin" }],
-		"route_38": [{ "decor": "route_1_chemin" }],
-		"ecruteak_city": [{ "decor": "route_1_chemin" }],
+		"route_39": [{ "decor": "route_39_paturage" }],
+		"route_38": [{ "decor": "route_39_paturage" }],
+		"ecruteak_city": [{ "decor": "ecruteak_erables" }],
 		"burned_tower_1f": [{ "decor": "tour_pokemon" }],
-		"route_42": [{ "decor": "route_1_chemin" }],
-		"route_43": [{ "decor": "route_1_chemin" }],
-		"lake_of_rage": [{ "decor": "route_1_chemin" }],
+		"route_42": [{ "decor": "route_42_montagne" }],
+		"route_43": [{ "decor": "lake_of_rage_rive" }],
+		"lake_of_rage": [{ "decor": "lake_of_rage_rive" }],
 		"mahogany_hideout_b1f": [{ "decor": "rocket_hideout_repaire" }],
 		"mahogany_hideout_b2f": [{ "decor": "rocket_hideout_repaire" }],
 		"mahogany_hideout_b3f": [{ "decor": "rocket_hideout_repaire" }],
-		"route_37": [{ "decor": "route_1_chemin" }],
-		"route_36": [{ "decor": "route_1_chemin" }],
-		"route_35": [{ "decor": "route_1_chemin" }],
-		"goldenrod_city": [{ "decor": "route_1_chemin" }],
+		"route_37": [{ "decor": "route_36_chemin" }],
+		"route_36": [{ "decor": "route_36_chemin" }],
+		"route_35": [{ "decor": "route_36_chemin" }],
+		"goldenrod_city": [{ "decor": "goldenrod_place" }],
 		"goldenrod_underground": [{ "decor": "rocket_hideout_repaire" }],
-		"route_34": [{ "decor": "route_1_chemin" }],
-		"ilex_forest": [{ "decor": "viridian_forest_clairiere" }],
-		"ruins_of_alph": [{ "decor": "route_1_chemin" }],
+		"route_34": [{ "decor": "route_36_chemin" }],
+		"ilex_forest": [{ "decor": "ilex_forest_sous_bois" }],
+		"ruins_of_alph": [{ "decor": "ruins_of_alph_plateau" }],
 		"alph_gallery": [{ "decor": "mt_moon_galerie" }],
 		"alph_chamber": [{ "decor": "mt_moon_galerie" }],
 		"slowpoke_well_b1f": [{ "decor": "mt_moon_galerie" }],
 		"slowpoke_well_b2f": [{ "decor": "mt_moon_galerie" }],
-		"bell_tower_woods": [{ "decor": "route_1_chemin" }],
+		"bell_tower_woods": [{ "decor": "ecruteak_erables" }],
 		"bell_tower_1f": [{ "decor": "tour_pokemon" }],
 		"bell_tower_2f": [{ "decor": "tour_pokemon" }],
 		"bell_tower_roof": [{ "decor": "bell_tower_sommet" }],
@@ -818,33 +868,23 @@
 		"vermilion_city": [
 			{ "decor": "route_11_coast" }
 		],
-		"goldenrod_radio_tower_1f": [
-			{ "decor": "silph_co_hall" }
-		],
-		"goldenrod_radio_tower_2f": [
-			{ "decor": "silph_co_bureaux" }
-		],
-		"goldenrod_radio_tower_3f": [
-			{ "decor": "silph_co_bureaux" }
-		],
-		"goldenrod_radio_tower_4f": [
-			{ "decor": "silph_co_bureaux" }
-		],
-		"goldenrod_radio_tower_5f": [
-			{ "decor": "silph_co_bureaux" }
-		],
-		"silver_trail": [{ "decor": "route_3_roche" }],
-		"mt_silver_outside": [{ "decor": "route_3_roche" }],
+		"goldenrod_radio_tower_1f": [{ "decor": "radio_tower_studio" }],
+		"goldenrod_radio_tower_2f": [{ "decor": "radio_tower_studio" }],
+		"goldenrod_radio_tower_3f": [{ "decor": "radio_tower_studio" }],
+		"goldenrod_radio_tower_4f": [{ "decor": "radio_tower_studio" }],
+		"goldenrod_radio_tower_5f": [{ "decor": "radio_tower_studio" }],
+		"silver_trail": [{ "decor": "route_42_montagne" }],
+		"mt_silver_outside": [{ "decor": "mt_silver_neige" }],
 		"mt_silver_1f": [{ "decor": "mt_moon_galerie" }],
 		"mt_silver_2f": [{ "decor": "dark_cave_galerie" }],
 		"mt_silver_3f": [{ "decor": "mt_moon_galerie" }],
-		"mt_silver_summit": [{ "decor": "route_3_roche" }],
-		"route_28": [{ "decor": "route_3_roche" }],
+		"mt_silver_summit": [{ "decor": "mt_silver_neige" }],
+		"route_28": [{ "decor": "route_42_montagne" }],
 		"goeland_deck": [{ "decor": "sea_open" }],
 		"cianwood_city": [{ "decor": "cianwood_plage" }],
 		"tide_cave_1f": [{ "decor": "tide_cave_bassin" }],
 		"tide_cave_b1f": [{ "decor": "tide_cave_bassin" }],
-		"blackthorn_city": [{ "decor": "route_3_roche" }],
+		"blackthorn_city": [{ "decor": "route_42_montagne" }],
 		"dragons_den_1f": [{ "decor": "mt_moon_galerie" }],
 		"dragons_den_sanctuary": [{ "decor": "mt_moon_galerie" }]
 	}
