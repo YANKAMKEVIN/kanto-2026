@@ -1,0 +1,10 @@
+johto_route_chemin a54c1466-d220-4ab8-91a6-342a2bbc352d
+johto_ferme_paturages 8d2b1ef3-ae1f-4e12-a8cb-2fbdd03921c1
+johto_ecruteak_erables 6d5150b1-1301-469f-8514-1255025db556
+johto_ruines_alpha 667ea0a3-cfe2-4cee-9d28-08a568be9626
+johto_doublonville_place 356a31e5-7436-4cf9-b992-60d695b6f7f3
+johto_bois_chenes d9fbd9af-fa93-4907-ab0c-f5635ad4936c
+johto_lac_colere 555961a6-a0de-4f82-af58-2b7383d3c3d1
+johto_montagne 3eba7597-fec0-4437-be32-e5eb75b96d37
+johto_mont_argent 52228d2e-14c1-49ae-9115-315552d6a8a5
+johto_tour_radio 74de4533-e760-4f11-a196-9f0a16cabfe3

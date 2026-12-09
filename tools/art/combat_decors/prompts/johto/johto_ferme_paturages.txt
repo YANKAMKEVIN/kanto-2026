@@ -1,0 +1,23 @@
+DÉCOR DE COMBAT — ROUTES 38 ET 39, PÂTURAGES DE LA FERME (Kanto 2026, région de Johto). Image de PRODUCTION : le fond peint d'un écran de combat Pokémon sur smartphone en paysage. AUCUN Pokémon, AUCUN personnage, AUCUNE interface, AUCUN texte.
+
+@style : un décor de combat DÉJÀ VALIDÉ du même jeu. Reprends exactement sa VUE (caméra à hauteur d'yeux, légèrement plongeante, horizon dans le tiers haut, grand sol dégagé au centre), sa profondeur, sa facture de peinture, sa lumière et son niveau de détail. Ne reprends PAS son lieu ni ses objets.
+@lieu : la vue de dessus du vrai lieu du jeu (guide de palette et d'éléments seulement, pas de la vue).
+
+FORMAT : paysage très large (21:9), OPAQUE, cadrage plein, sans bord.
+
+LIEU : de grands pâturages vallonnés d'herbe vert clair, des barrières de bois blanc qui courent en courbes, une petite grange au toit bleu très loin à droite, quelques chênes isolés, des bottes de foin rondes au loin, des fleurs blanches. Ambiance de ferme laitière au grand air.
+
+COMPOSITION (fractions depuis le coin haut gauche) :
+- Horizon vers 30 % de la hauteur. Plan moyen (32 à 48 %) : barrières blanches en courbe à droite, deux bottes de foin et un chêne à gauche, la grange minuscule au loin à droite, collines douces derrière.
+- Du bas jusqu'à 50 % de la hauteur : GRAND SOL DÉGAGÉ et PLAT (herbe rase de pâturage avec des chemins de terre clairs, petites touffes et trèfles).
+- Point A (x 67 %, y 52 %) : sol nu, plat et bien lisible, une créature y posera les pieds. Rien de haut dans un rayon de 12 % de la largeur autour.
+- Point B (x 31 %, y 97 %) : sol plat et nu, une grande créature vue de dos y sera au premier plan. Rien de haut autour.
+- ZONE CALME en HAUT À GAUCHE (de 0 à 50 % de la largeur, de 0 à 45 % de la hauteur) : peu de détails et peu de contraste.
+- ZONE CALME en BAS À DROITE (de 50 à 100 % de la largeur, de 55 à 100 % de la hauteur) : sol simple, presque sans objet, valeurs moyennes.
+- Les deux coins du bas restent du SOL nu. Les 9 % de gauche et de droite ne contiennent rien d'important.
+
+LUMIÈRE : matin clair et frais, soleil haut à gauche hors cadre, ciel bleu pâle et lumineux, nuages légers.
+
+RENDU (ADN visuel Kanto 2026, identique à @style) : illustration 2D peinte numériquement, RPG Pokémon moderne « HD-2D peint », formes simples, lisibles et arrondies, grandes masses douces (jamais en petits points ni en pixels), aucun trait noir, couleurs riches sans être fluo. Netteté partout (aucun flou de profondeur, pas de vignettage). Le sol recule nettement vers l'horizon.
+
+INTERDITS : Pokémon, animal, oiseau, personnage, silhouette, texte, lettres, chiffres, panneau lisible, logo, signature, filigrane, cadre, interface, véhicule, pixel art, flou, vignettage, animal de ferme, vache.
