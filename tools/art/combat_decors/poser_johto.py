@@ -32,7 +32,7 @@ DECORS = OrderedDict([
 		["route_34", "route_35", "route_36", "route_37"])),
 	("route_39_paturage", ("johto_ferme_paturages", "route_39", "paturage", [1559, 560], 324, 0.0,
 		["route_38", "route_39"])),
-	("ecruteak_erables", ("johto_ecruteak_erables", "ecruteak_city", "erables", [1559, 572], 356, 0.0,
+	("ecruteak_erables", ("johto_ecruteak_erables", "ecruteak_city", "erables", [1500, 640], 356, 0.0,
 		["ecruteak_city", "bell_tower_woods"])),
 	("ruins_of_alph_plateau", ("johto_ruines_alpha", "ruins_of_alph", "plateau", [1559, 560], 346, 0.0,
 		["ruins_of_alph"])),
